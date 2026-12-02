@@ -69,8 +69,10 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
   const pricing = cmsData?.pricing || DEFAULT_CMS_DATA.pricing;
   const rawProjects = cmsData?.projects || DEFAULT_CMS_DATA.projects;
   const projects = Array.isArray(rawProjects) ? { items: rawProjects } : { ...rawProjects, items: Array.isArray(rawProjects?.items) ? rawProjects.items : DEFAULT_CMS_DATA.projects };
-  const faqs = cmsData?.faqs || DEFAULT_CMS_DATA.faqs;
-  const testimonials = cmsData?.testimonials || DEFAULT_CMS_DATA.testimonials;
+  const rawFaqs = cmsData?.faqs || DEFAULT_CMS_DATA.faqs;
+  const faqs = Array.isArray(rawFaqs) ? { items: rawFaqs } : { ...rawFaqs, items: Array.isArray(rawFaqs?.items) ? rawFaqs.items : DEFAULT_CMS_DATA.faqs };
+  const rawTestimonials = cmsData?.testimonials || DEFAULT_CMS_DATA.testimonials;
+  const testimonials = Array.isArray(rawTestimonials) ? { items: rawTestimonials } : { ...rawTestimonials, items: Array.isArray(rawTestimonials?.items) ? rawTestimonials.items : DEFAULT_CMS_DATA.testimonials };
   const paymentPolicy = cmsData?.paymentPolicy || DEFAULT_CMS_DATA.paymentPolicy;
   const privacyPolicy = cmsData?.privacyPolicy || DEFAULT_CMS_DATA.privacyPolicy;
 
