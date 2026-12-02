@@ -142,7 +142,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
           <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-sans">
             Site-Wide Content Editor
           </h1>
-          <p className="text-xs sm:text-sm text-purple-200/70 mt-1 max-w-2xl font-sans leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#e8e2d5]/70 mt-1 max-w-2xl font-sans leading-relaxed">
             Directly customize every headline, quote, pricing tier, architect, deliverable, and legal clause across the entire website with instant disk persistence to <code className="text-[#d4c5a9] font-mono">db.json</code>.
           </p>
         </div>
@@ -199,7 +199,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               onClick={() => setActiveSection(item.id)}
               className={`flex items-center gap-2.5 px-4 py-2.5 rounded-2xl text-xs font-mono whitespace-nowrap transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold shadow-[0_0_20px_rgba(212,197,169,0.4)] border border-[#e8e2d5]/40'
+                  ? 'bg-gradient-to-r from-[#d4c5a9] to-[#b8a484] text-[#0a0a0a] font-bold shadow-[0_0_20px_rgba(212,197,169,0.4)] border border-[#e8e2d5]/40'
                   : 'bg-[#100722] text-[#d4c5a9]/70 hover:text-white hover:bg-[#e8e2d5]/15 border border-[#e8e2d5]/20'
               }`}
             >
@@ -1073,7 +1073,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 pt-4 border-t border-[#e8e2d5]/15">
             {(pricing.tiers || []).map((tier, tIdx) => (
               <div key={tier.id || tIdx} className={`p-5 rounded-2xl bg-[#140a28] border space-y-4 ${
-                tier.popular ? 'border-purple-400 shadow-[0_0_25px_rgba(212,197,169,0.25)]' : 'border-[#e8e2d5]/20'
+                tier.popular ? 'border-[#d4c5a9] shadow-[0_0_25px_rgba(212,197,169,0.25)]' : 'border-[#e8e2d5]/20'
               }`}>
                 <div className="flex items-center justify-between">
                   <span className="text-white font-bold text-base">{tier.name}</span>
@@ -1875,7 +1875,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   posts: [...current, { title: 'New Article', category: 'Engineering', date: '2026', readTime: '4 min read', excerpt: '', image: '' }]
                 }));
               }}
-              className="px-4 py-2 rounded-xl bg-[#d4c5a9] text-[#0a0a0a] hover:bg-purple-500 text-white text-xs font-mono flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#d4c5a9] text-[#0a0a0a] hover:bg-[#e8e2d5] text-xs font-mono flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" /> Add Post
             </button>
@@ -1993,7 +1993,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   const current = Array.isArray(cmsData?.nav) ? cmsData.nav : [];
                   setCmsData(prev => ({ ...prev, nav: [...current, { label: 'New Link', href: '#section' }] }));
                 }}
-                className="px-3 py-1.5 rounded-lg bg-[#d4c5a9] text-[#0a0a0a] hover:bg-purple-500 text-white text-xs font-mono flex items-center gap-1 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#d4c5a9] text-[#0a0a0a] hover:bg-[#e8e2d5] text-xs font-mono flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3 h-3" /> Add Link
               </button>
@@ -2077,7 +2077,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   setRawJsonText(JSON.stringify(cmsData, null, 2));
                   setRawJsonError(null);
                 }}
-                className="px-3 py-2 rounded-xl bg-[#e8e2d5]/15 hover:bg-[#e8e2d5]/25 text-purple-200 text-xs font-mono cursor-pointer"
+                className="px-3 py-2 rounded-xl bg-[#e8e2d5]/15 hover:bg-[#e8e2d5]/25 text-[#e8e2d5] text-xs font-mono cursor-pointer"
               >
                 Load Current JSON
               </button>
@@ -2107,7 +2107,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
             rows={18}
             value={rawJsonText || JSON.stringify(cmsData, null, 2)}
             onChange={e => setRawJsonText(e.target.value)}
-            className="w-full bg-[#090314] border border-[#e8e2d5]/30 rounded-xl p-4 text-xs font-mono text-purple-100 leading-relaxed"
+            className="w-full bg-[#0a0a0a] border border-[#e8e2d5]/30 rounded-xl p-4 text-xs font-mono text-[#e8e2d5] leading-relaxed"
             spellCheck={false}
           />
         </div>
@@ -2117,7 +2117,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
       <div className="sticky bottom-6 z-30 p-4 rounded-2xl bg-[#100720]/95 border border-[#e8e2d5]/30 shadow-[0_10px_40px_rgba(44,21,140,0.4)] backdrop-blur-xl flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <Sparkles className="w-4 h-4 text-[#e8e2d5] animate-pulse" />
-          <span className="text-xs font-mono text-purple-200">
+          <span className="text-xs font-mono text-[#e8e2d5]">
             Unsaved changes in this tab are held in state until you publish.
           </span>
         </div>
