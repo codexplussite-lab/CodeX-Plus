@@ -62,11 +62,13 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
   const brand = cmsData?.brand || DEFAULT_CMS_DATA.brand;
   const hero = cmsData?.hero || DEFAULT_CMS_DATA.hero;
   const about = cmsData?.about || DEFAULT_CMS_DATA.about;
-  const services = cmsData?.services || DEFAULT_CMS_DATA.services;
+  const rawServices = cmsData?.services || DEFAULT_CMS_DATA.services;
+  const services = Array.isArray(rawServices) ? { items: rawServices } : { ...rawServices, items: Array.isArray(rawServices?.items) ? rawServices.items : DEFAULT_CMS_DATA.services };
   const rawTeam = cmsData?.team || DEFAULT_CMS_DATA.team;
   const team = Array.isArray(rawTeam) ? { members: rawTeam } : { ...rawTeam, members: Array.isArray(rawTeam?.members) ? rawTeam.members : DEFAULT_CMS_DATA.team };
   const pricing = cmsData?.pricing || DEFAULT_CMS_DATA.pricing;
-  const projects = cmsData?.projects || DEFAULT_CMS_DATA.projects;
+  const rawProjects = cmsData?.projects || DEFAULT_CMS_DATA.projects;
+  const projects = Array.isArray(rawProjects) ? { items: rawProjects } : { ...rawProjects, items: Array.isArray(rawProjects?.items) ? rawProjects.items : DEFAULT_CMS_DATA.projects };
   const faqs = cmsData?.faqs || DEFAULT_CMS_DATA.faqs;
   const testimonials = cmsData?.testimonials || DEFAULT_CMS_DATA.testimonials;
   const paymentPolicy = cmsData?.paymentPolicy || DEFAULT_CMS_DATA.paymentPolicy;
