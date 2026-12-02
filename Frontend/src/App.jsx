@@ -17,6 +17,7 @@ import Testimonials from './sections/Testimonials.jsx';
 import Journal from './sections/Journal.jsx';
 import Footer from './sections/Footer.jsx';
 import AdminPanel from './admin/AdminPanel.jsx';
+import MaintenancePage from './components/MaintenancePage.jsx';
 import { CmsProvider, useCms } from './context/CmsContext.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -25,6 +26,7 @@ function MainSite() {
   const [ready, setReady] = useState(false);
   const { content } = useCms();
   const isMaintenance = Boolean(content?.settings?.maintenanceMode);
+  const isDevMode = typeof window !== 'undefined' && window.localStorage.getItem('codexplus_dev_mode') === 'true';
 
   // Safety timeout: ensure page ready & scrolling unlocked within 2.5s regardless of animations
   useEffect(() => {
@@ -60,28 +62,32 @@ function MainSite() {
     }
   }, [ready]);
 
+  if (isMaintenance && !isDevMode) {
+    return <MaintenancePage brand={content?.brand} />;
+  }
+
   return (
     <>
-      {isMaintenance && (
+      {isMaintenance && isDevMode && (
         <div
           role="status"
           style={{
             position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
+            bottom: '1rem',
+            right: '1rem',
             zIndex: 9999,
-            background: 'linear-gradient(90deg, #7c3aed, #a855f7, #6366f1)',
+            background: 'rgba(124, 58, 237, 0.92)',
             color: '#ffffff',
-            textAlign: 'center',
-            padding: '0.6rem 1rem',
-            fontSize: '0.85rem',
+            padding: '0.45rem 0.9rem',
+            borderRadius: '9999px',
+            fontSize: '0.75rem',
             fontWeight: 600,
-            letterSpacing: '0.03em',
-            boxShadow: '0 2px 12px rgba(0, 0, 0, 0.35)',
+            letterSpacing: '0.04em',
+            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',
+            border: '1px solid rgba(255, 255, 255, 0.2)',
           }}
         >
-          Scheduled Maintenance in Progress — Some features or updates may be temporarily unavailable.
+          Developer Mode Active (Maintenance Bypassed)
         </div>
       )}
       <Preloader

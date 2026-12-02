@@ -1827,12 +1827,30 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
             <div className="flex items-center justify-between p-3 rounded-xl bg-[#180c33] border border-purple-500/20">
               <div>
                 <div className="text-xs font-mono text-white font-bold">Maintenance Mode</div>
-                <div className="text-[11px] text-purple-300/60">Show maintenance banner to visitors</div>
+                <div className="text-[11px] text-purple-300/60">Show maintenance page to public visitors</div>
               </div>
               <input
                 type="checkbox"
                 checked={Boolean(cmsData?.settings?.maintenanceMode)}
                 onChange={e => updateSectionField('settings', 'maintenanceMode', e.target.checked)}
+                className="w-4 h-4 accent-purple-600 cursor-pointer"
+              />
+            </div>
+            <div className="flex items-center justify-between p-3 rounded-xl bg-[#180c33] border border-purple-500/20">
+              <div>
+                <div className="text-xs font-mono text-white font-bold">Developer Mode (This Browser)</div>
+                <div className="text-[11px] text-purple-300/60">Bypass maintenance page for you while testing</div>
+              </div>
+              <input
+                type="checkbox"
+                defaultChecked={typeof window !== 'undefined' && window.localStorage.getItem('codexplus_dev_mode') === 'true'}
+                onChange={e => {
+                  if (e.target.checked) {
+                    window.localStorage.setItem('codexplus_dev_mode', 'true');
+                  } else {
+                    window.localStorage.removeItem('codexplus_dev_mode');
+                  }
+                }}
                 className="w-4 h-4 accent-purple-600 cursor-pointer"
               />
             </div>
