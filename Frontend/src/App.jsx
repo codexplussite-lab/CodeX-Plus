@@ -76,15 +76,15 @@ function MainSite() {
             bottom: '1rem',
             right: '1rem',
             zIndex: 9999,
-            background: 'rgba(124, 58, 237, 0.92)',
-            color: '#ffffff',
+            background: 'rgba(20, 18, 16, 0.92)',
+            color: '#e8e2d5',
             padding: '0.45rem 0.9rem',
             borderRadius: '9999px',
             fontSize: '0.75rem',
             fontWeight: 600,
             letterSpacing: '0.04em',
-            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',
-            border: '1px solid rgba(255, 255, 255, 0.2)',
+            boxShadow: '0 4px 16px rgba(0, 0, 0, 0.55)',
+            border: '1px solid rgba(232, 226, 213, 0.28)',
           }}
         >
           Developer Mode Active (Maintenance Bypassed)
