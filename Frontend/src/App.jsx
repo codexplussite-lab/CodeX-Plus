@@ -23,8 +23,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 function MainSite() {
   const [ready, setReady] = useState(false);
-  const { cmsData } = useCms();
-  const isMaintenance = Boolean(cmsData?.settings?.maintenanceMode);
+  const { content } = useCms();
+  const isMaintenance = Boolean(content?.settings?.maintenanceMode);
 
   // Safety timeout: ensure page ready & scrolling unlocked within 2.5s regardless of animations
   useEffect(() => {
