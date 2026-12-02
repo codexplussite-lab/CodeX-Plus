@@ -17,12 +17,14 @@ import Testimonials from './sections/Testimonials.jsx';
 import Journal from './sections/Journal.jsx';
 import Footer from './sections/Footer.jsx';
 import AdminPanel from './admin/AdminPanel.jsx';
-import { CmsProvider } from './context/CmsContext.jsx';
+import { CmsProvider, useCms } from './context/CmsContext.jsx';
 
 gsap.registerPlugin(ScrollTrigger);
 
 function MainSite() {
   const [ready, setReady] = useState(false);
+  const { cmsData } = useCms();
+  const isMaintenance = Boolean(cmsData?.settings?.maintenanceMode);
 
   // Safety timeout: ensure page ready & scrolling unlocked within 2.5s regardless of animations
   useEffect(() => {
@@ -60,6 +62,28 @@ function MainSite() {
 
   return (
     <>
+      {isMaintenance && (
+        <div
+          role="status"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            zIndex: 9999,
+            background: 'linear-gradient(90deg, #7c3aed, #a855f7, #6366f1)',
+            color: '#ffffff',
+            textAlign: 'center',
+            padding: '0.6rem 1rem',
+            fontSize: '0.85rem',
+            fontWeight: 600,
+            letterSpacing: '0.03em',
+            boxShadow: '0 2px 12px rgba(0, 0, 0, 0.35)',
+          }}
+        >
+          Scheduled Maintenance in Progress — Some features or updates may be temporarily unavailable.
+        </div>
+      )}
       <Preloader
         onDone={() => {
           setReady(true);
