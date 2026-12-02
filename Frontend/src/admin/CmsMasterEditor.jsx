@@ -127,11 +127,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
       `}</style>
       
       {/* Top Banner & Control Bar */}
-      <div className="relative rounded-3xl p-6 sm:p-8 bg-gradient-to-r from-[#170933] via-[#110526] to-[#0d041c] border border-purple-500/25 shadow-[0_0_40px_rgba(139,92,246,0.15)] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div className="relative rounded-3xl p-6 sm:p-8 bg-gradient-to-r from-[#170933] via-[#110526] to-[#0d041c] border border-[#e8e2d5]/25 shadow-[0_0_40px_rgba(212,197,169,0.15)] flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <span className="px-3 py-1 rounded-full bg-purple-500/20 border border-purple-500/35 text-[10px] font-mono text-[#c084fc] uppercase tracking-wider flex items-center gap-1.5">
-              <Sparkles className="w-3 h-3 text-[#c084fc]" />
+            <span className="px-3 py-1 rounded-full bg-[#e8e2d5]/20 border border-[#e8e2d5]/35 text-[10px] font-mono text-[#e8e2d5] uppercase tracking-wider flex items-center gap-1.5">
+              <Sparkles className="w-3 h-3 text-[#e8e2d5]" />
               Master Site Content Management System
             </span>
             <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1">
@@ -143,7 +143,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
             Site-Wide Content Editor
           </h1>
           <p className="text-xs sm:text-sm text-purple-200/70 mt-1 max-w-2xl font-sans leading-relaxed">
-            Directly customize every headline, quote, pricing tier, architect, deliverable, and legal clause across the entire website with instant disk persistence to <code className="text-purple-300 font-mono">db.json</code>.
+            Directly customize every headline, quote, pricing tier, architect, deliverable, and legal clause across the entire website with instant disk persistence to <code className="text-[#d4c5a9] font-mono">db.json</code>.
           </p>
         </div>
 
@@ -152,7 +152,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
           <button
             type="button"
             onClick={handleResetAll}
-            className="px-4 py-2.5 rounded-xl bg-purple-500/10 hover:bg-rose-500/20 text-purple-300 hover:text-rose-200 border border-purple-500/20 hover:border-rose-500/30 text-xs font-mono transition-all cursor-pointer flex items-center gap-2"
+            className="px-4 py-2.5 rounded-xl bg-[#e8e2d5]/10 hover:bg-rose-500/20 text-[#d4c5a9] hover:text-rose-200 border border-[#e8e2d5]/20 hover:border-rose-500/30 text-xs font-mono transition-all cursor-pointer flex items-center gap-2"
             title="Reset everything to factory defaults"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -163,7 +163,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
             type="button"
             onClick={onPublish}
             disabled={publishing}
-            className="px-6 py-3 rounded-xl bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-[0_0_25px_rgba(139,92,246,0.5)] hover:shadow-[0_0_35px_rgba(168,85,247,0.7)] transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
+            className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#d4c5a9] via-[#c8b696] to-[#b8a484] text-[#0a0a0a] hover:from-[#e8e2d5] hover:to-[#d4c5a9] text-white font-mono text-xs font-bold uppercase tracking-wider shadow-[0_0_25px_rgba(212,197,169,0.5)] hover:shadow-[0_0_35px_rgba(232,226,213,0.7)] transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
           >
             <Save className={`w-4 h-4 ${publishing ? 'animate-spin' : ''}`} />
             <span>{publishing ? 'Saving to Disk...' : 'Publish All Changes'}</span>
@@ -189,7 +189,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
       {/* Navigation Sub-Menu Bar (hidden when controlled by AdminPanel sidebar) */}
       {!controlledSection && (
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-purple-500/15">
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-[#e8e2d5]/15">
         {sectionsMenu.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;
@@ -199,14 +199,14 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               onClick={() => setActiveSection(item.id)}
               className={`flex items-center gap-2.5 px-4 py-2.5 rounded-2xl text-xs font-mono whitespace-nowrap transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold shadow-[0_0_20px_rgba(139,92,246,0.4)] border border-purple-400/40'
-                  : 'bg-[#100722] text-purple-300/70 hover:text-white hover:bg-purple-500/15 border border-purple-500/20'
+                  ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold shadow-[0_0_20px_rgba(212,197,169,0.4)] border border-[#e8e2d5]/40'
+                  : 'bg-[#100722] text-[#d4c5a9]/70 hover:text-white hover:bg-[#e8e2d5]/15 border border-[#e8e2d5]/20'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{item.name}</span>
               <span className={`text-[10px] px-1.5 py-0.5 rounded-md ${
-                isActive ? 'bg-white/20 text-white' : 'bg-purple-500/15 text-purple-400'
+                isActive ? 'bg-white/20 text-white' : 'bg-[#e8e2d5]/15 text-[#e8e2d5]'
               }`}>
                 {item.count}
               </span>
@@ -218,16 +218,16 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
       {/* ================= 1. GLOBAL BRAND & HUBS ================= */}
       {activeSection === 'brand' && (
-        <div className="bg-[#0e071c]/90 border border-purple-500/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between pb-4 border-b border-purple-500/15">
+        <div className="bg-[#0e071c]/90 border border-[#e8e2d5]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-[#e8e2d5]/15">
             <div>
               <h3 className="text-lg font-bold text-white font-sans">Global Studio Branding & Footprint</h3>
-              <p className="text-purple-300/70 text-xs">Governs site title, footer hubs, phone, direct emails, and copyright notices.</p>
+              <p className="text-[#d4c5a9]/70 text-xs">Governs site title, footer hubs, phone, direct emails, and copyright notices.</p>
             </div>
             <button
               type="button"
               onClick={() => handleResetSection('brand')}
-              className="px-3 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-[11px] border border-purple-500/20 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#e8e2d5]/10 hover:bg-[#e8e2d5]/20 text-[#d4c5a9] text-[11px] border border-[#e8e2d5]/20 cursor-pointer"
             >
               Reset Brand Defaults
             </button>
@@ -235,98 +235,98 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Studio Brand Name</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Studio Brand Name</label>
               <input
                 type="text"
                 value={brand.siteName || ''}
                 onChange={(e) => updateSectionField('brand', 'siteName', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Brand Tagline</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Brand Tagline</label>
               <input
                 type="text"
                 value={brand.tagline || ''}
                 onChange={(e) => updateSectionField('brand', 'tagline', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Header Marquee Pill Badge</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Header Marquee Pill Badge</label>
               <input
                 type="text"
                 value={brand.headerBadge || ''}
                 onChange={(e) => updateSectionField('brand', 'headerBadge', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Primary Ingestion Email</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Primary Ingestion Email</label>
               <input
                 type="email"
                 value={brand.primaryEmail || ''}
                 onChange={(e) => updateSectionField('brand', 'primaryEmail', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Primary Direct Phone</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Primary Direct Phone</label>
               <input
                 type="text"
                 value={brand.phone || ''}
                 onChange={(e) => updateSectionField('brand', 'phone', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Architect SLA Guarantee Text</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Architect SLA Guarantee Text</label>
               <input
                 type="text"
                 value={brand.slaResponse || ''}
                 onChange={(e) => updateSectionField('brand', 'slaResponse', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">San Francisco Flagship Address</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">San Francisco Flagship Address</label>
               <input
                 type="text"
                 value={brand.sfAddress || ''}
                 onChange={(e) => updateSectionField('brand', 'sfAddress', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Zurich Systems Lab Address</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Zurich Systems Lab Address</label>
               <input
                 type="text"
                 value={brand.zurichAddress || ''}
                 onChange={(e) => updateSectionField('brand', 'zurichAddress', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Hero Location Tag</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Hero Location Tag</label>
               <input
                 type="text"
                 value={brand.city || ''}
                 onChange={(e) => updateSectionField('brand', 'city', e.target.value)}
                 placeholder="e.g. Karachi, Pakistan & Global Remote"
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-purple-300 uppercase mb-2">Brand Logo Image (Upload or URL)</label>
+            <label className="block text-[#d4c5a9] uppercase mb-2">Brand Logo Image (Upload or URL)</label>
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
               <input
                 type="text"
                 placeholder="https://... or upload"
                 value={brand.logoUrl || ''}
                 onChange={(e) => updateSectionField('brand', 'logoUrl', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
               <label style={{ margin: 0, cursor: 'pointer', padding: '0.65rem 1rem', borderRadius: '0.75rem', background: '#4f46e5', color: '#fff', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
                 Upload
@@ -347,12 +347,12 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
           </div>
 
           <div>
-            <label className="block text-purple-300 uppercase mb-2">Footer Copyright Statement</label>
+            <label className="block text-[#d4c5a9] uppercase mb-2">Footer Copyright Statement</label>
             <input
               type="text"
               value={brand.copyright || ''}
               onChange={(e) => updateSectionField('brand', 'copyright', e.target.value)}
-              className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+              className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
             />
           </div>
         </div>
@@ -360,97 +360,97 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
       {/* ================= 2. HERO SECTION ================= */}
       {activeSection === 'hero' && (
-        <div className="bg-[#0e071c]/90 border border-purple-500/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between pb-4 border-b border-purple-500/15">
+        <div className="bg-[#0e071c]/90 border border-[#e8e2d5]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-[#e8e2d5]/15">
             <div>
               <h3 className="text-lg font-bold text-white font-sans">Homepage Hero Section</h3>
-              <p className="text-purple-300/70 text-xs">Primary headline typography, narrative paragraph, CTA buttons, and ambient pill.</p>
+              <p className="text-[#d4c5a9]/70 text-xs">Primary headline typography, narrative paragraph, CTA buttons, and ambient pill.</p>
             </div>
             <button
               type="button"
               onClick={() => handleResetSection('hero')}
-              className="px-3 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-[11px] border border-purple-500/20 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#e8e2d5]/10 hover:bg-[#e8e2d5]/20 text-[#d4c5a9] text-[11px] border border-[#e8e2d5]/20 cursor-pointer"
             >
               Reset Hero Defaults
             </button>
           </div>
 
           <div>
-            <label className="block text-purple-300 uppercase mb-2">Top Glowing Badge</label>
+            <label className="block text-[#d4c5a9] uppercase mb-2">Top Glowing Badge</label>
             <input
               type="text"
               value={hero.badge || ''}
               onChange={(e) => updateSectionField('hero', 'badge', e.target.value)}
-              className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+              className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
             />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Title Line 1 (White)</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Title Line 1 (White)</label>
               <input
                 type="text"
                 value={hero.titleLine1 || ''}
                 onChange={(e) => updateSectionField('hero', 'titleLine1', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Title Highlight (Violet Gradient)</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Title Highlight (Violet Gradient)</label>
               <input
                 type="text"
                 value={hero.titleHighlight || ''}
                 onChange={(e) => updateSectionField('hero', 'titleHighlight', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-[#c084fc] font-bold focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-[#e8e2d5] font-bold focus:border-[#d4c5a9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Title Line 2 (White)</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Title Line 2 (White)</label>
               <input
                 type="text"
                 value={hero.titleLine2 || ''}
                 onChange={(e) => updateSectionField('hero', 'titleLine2', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-purple-300 uppercase mb-2">Hero Narrative Description</label>
+            <label className="block text-[#d4c5a9] uppercase mb-2">Hero Narrative Description</label>
             <textarea
               rows={3}
               value={hero.description || ''}
               onChange={(e) => updateSectionField('hero', 'description', e.target.value)}
-              className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none resize-none leading-relaxed"
+              className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none resize-none leading-relaxed"
             />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Primary CTA Button</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Primary CTA Button</label>
               <input
                 type="text"
                 value={hero.ctaPrimary || ''}
                 onChange={(e) => updateSectionField('hero', 'ctaPrimary', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Secondary CTA Button</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Secondary CTA Button</label>
               <input
                 type="text"
                 value={hero.ctaSecondary || ''}
                 onChange={(e) => updateSectionField('hero', 'ctaSecondary', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Bottom Footer Pill Text</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Bottom Footer Pill Text</label>
               <input
                 type="text"
                 value={hero.footerPill || ''}
                 onChange={(e) => updateSectionField('hero', 'footerPill', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
           </div>
@@ -459,16 +459,16 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
       {/* ================= 3. ABOUT & PHILOSOPHY ================= */}
       {activeSection === 'about' && (
-        <div className="bg-[#0e071c]/90 border border-purple-500/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between pb-4 border-b border-purple-500/15">
+        <div className="bg-[#0e071c]/90 border border-[#e8e2d5]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-[#e8e2d5]/15">
             <div>
               <h3 className="text-lg font-bold text-white font-sans">Studio Philosophy, Founder Manifesto & Stats</h3>
-              <p className="text-purple-300/70 text-xs">Executive manifesto quote, partner attribution, numerical statistics, and three architectural pillars.</p>
+              <p className="text-[#d4c5a9]/70 text-xs">Executive manifesto quote, partner attribution, numerical statistics, and three architectural pillars.</p>
             </div>
             <button
               type="button"
               onClick={() => handleResetSection('about')}
-              className="px-3 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-[11px] border border-purple-500/20 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#e8e2d5]/10 hover:bg-[#e8e2d5]/20 text-[#d4c5a9] text-[11px] border border-[#e8e2d5]/20 cursor-pointer"
             >
               Reset About Defaults
             </button>
@@ -476,74 +476,74 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Section Badge</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Section Badge</label>
               <input
                 type="text"
                 value={about.sectionBadge || ''}
                 onChange={(e) => updateSectionField('about', 'sectionBadge', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Founder Name</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Founder Name</label>
               <input
                 type="text"
                 value={about.founderName || ''}
                 onChange={(e) => updateSectionField('about', 'founderName', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-purple-300 uppercase mb-2">Founder Executive Manifesto Quote</label>
+            <label className="block text-[#d4c5a9] uppercase mb-2">Founder Executive Manifesto Quote</label>
             <textarea
               rows={3}
               value={about.quote || ''}
               onChange={(e) => updateSectionField('about', 'quote', e.target.value)}
-              className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none resize-none leading-relaxed"
+              className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none resize-none leading-relaxed"
             />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Founder Role Title</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Founder Role Title</label>
               <input
                 type="text"
                 value={about.founderRole || ''}
                 onChange={(e) => updateSectionField('about', 'founderRole', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Founder Experience Badge</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Founder Experience Badge</label>
               <input
                 type="text"
                 value={about.founderExp || ''}
                 onChange={(e) => updateSectionField('about', 'founderExp', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Founder Image URL / Path</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Founder Image URL / Path</label>
               <input
                 type="text"
                 value={about.founderImage || ''}
                 onChange={(e) => updateSectionField('about', 'founderImage', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-3 text-white focus:border-[#d4c5a9] outline-none"
               />
             </div>
           </div>
 
           {/* 4 Stats Grid */}
-          <div className="pt-4 border-t border-purple-500/15">
+          <div className="pt-4 border-t border-[#e8e2d5]/15">
             <h4 className="text-white font-bold text-sm mb-3">Numerical Proof Metrics (4 Stats)</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
               {(about.stats || []).map((st, idx) => (
-                <div key={idx} className="p-3.5 rounded-2xl bg-[#140a28] border border-purple-500/20 space-y-2">
-                  <span className="text-[10px] text-purple-400 uppercase">Metric #{idx + 1}</span>
+                <div key={idx} className="p-3.5 rounded-2xl bg-[#140a28] border border-[#e8e2d5]/20 space-y-2">
+                  <span className="text-[10px] text-[#e8e2d5] uppercase">Metric #{idx + 1}</span>
                   <div>
-                    <label className="text-[10px] text-purple-300/70 block mb-1">Value (e.g. 99.98%)</label>
+                    <label className="text-[10px] text-[#d4c5a9]/70 block mb-1">Value (e.g. 99.98%)</label>
                     <input
                       type="text"
                       value={st.value || ''}
@@ -552,11 +552,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newStats[idx] = { ...newStats[idx], value: e.target.value };
                         updateSectionField('about', 'stats', newStats);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white font-bold text-sm"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white font-bold text-sm"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-purple-300/70 block mb-1">Label</label>
+                    <label className="text-[10px] text-[#d4c5a9]/70 block mb-1">Label</label>
                     <input
                       type="text"
                       value={st.label || ''}
@@ -565,7 +565,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newStats[idx] = { ...newStats[idx], label: e.target.value };
                         updateSectionField('about', 'stats', newStats);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white text-xs"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white text-xs"
                     />
                   </div>
                 </div>
@@ -574,16 +574,16 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
           </div>
 
           {/* Pillars List */}
-          <div className="pt-4 border-t border-purple-500/15 space-y-4">
+          <div className="pt-4 border-t border-[#e8e2d5]/15 space-y-4">
             <h4 className="text-white font-bold text-sm">3 Core Studio Pillars</h4>
             {(about.pillars || []).map((pillar, pIdx) => (
-              <div key={pIdx} className="p-4 rounded-2xl bg-[#140a28] border border-purple-500/20 space-y-3">
+              <div key={pIdx} className="p-4 rounded-2xl bg-[#140a28] border border-[#e8e2d5]/20 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono font-bold text-[#c084fc]">Pillar {pillar.num || `0${pIdx + 1}`}</span>
+                  <span className="text-xs font-mono font-bold text-[#e8e2d5]">Pillar {pillar.num || `0${pIdx + 1}`}</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Title</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Title</label>
                     <input
                       type="text"
                       value={pillar.title || ''}
@@ -592,11 +592,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newPillars[pIdx] = { ...newPillars[pIdx], title: e.target.value };
                         updateSectionField('about', 'pillars', newPillars);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-white font-bold"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-white font-bold"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Subtitle</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Subtitle</label>
                     <input
                       type="text"
                       value={pillar.subtitle || ''}
@@ -605,12 +605,12 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newPillars[pIdx] = { ...newPillars[pIdx], subtitle: e.target.value };
                         updateSectionField('about', 'pillars', newPillars);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-white"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="text-[10px] text-purple-300 uppercase block mb-1">Description</label>
+                  <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Description</label>
                   <textarea
                     rows={2}
                     value={pillar.desc || ''}
@@ -619,7 +619,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       newPillars[pIdx] = { ...newPillars[pIdx], desc: e.target.value };
                       updateSectionField('about', 'pillars', newPillars);
                     }}
-                    className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-white resize-none"
+                    className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-white resize-none"
                   />
                 </div>
               </div>
@@ -630,11 +630,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
       {/* ================= 4. CAPABILITIES & SERVICES ================= */}
       {activeSection === 'services' && (
-        <div className="bg-[#0e071c]/90 border border-purple-500/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between pb-4 border-b border-purple-500/15">
+        <div className="bg-[#0e071c]/90 border border-[#e8e2d5]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-[#e8e2d5]/15">
             <div>
               <h3 className="text-lg font-bold text-white font-sans">Studio Capabilities & Disciplines</h3>
-              <p className="text-purple-300/70 text-xs">Manage all core capabilities: Development, Graphics Design, Video, Social, and SEO/GEO.</p>
+              <p className="text-[#d4c5a9]/70 text-xs">Manage all core capabilities: Development, Graphics Design, Video, Social, and SEO/GEO.</p>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -653,7 +653,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   });
                   updateSectionField('services', 'items', newItems);
                 }}
-                className="px-3.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-[#c084fc] hover:text-white border border-purple-500/30 flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-[#e8e2d5]/20 hover:bg-[#e8e2d5]/30 text-[#e8e2d5] hover:text-white border border-[#e8e2d5]/30 flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Discipline</span>
@@ -661,7 +661,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               <button
                 type="button"
                 onClick={() => handleResetSection('services')}
-                className="px-3 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-[11px] border border-purple-500/20 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#e8e2d5]/10 hover:bg-[#e8e2d5]/20 text-[#d4c5a9] text-[11px] border border-[#e8e2d5]/20 cursor-pointer"
               >
                 Reset
               </button>
@@ -670,41 +670,41 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Section Badge</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Section Badge</label>
               <input
                 type="text"
                 value={services.sectionBadge || ''}
                 onChange={(e) => updateSectionField('services', 'sectionBadge', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-2.5 text-white outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-2.5 text-white outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Section Title</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Section Title</label>
               <input
                 type="text"
                 value={services.title || ''}
                 onChange={(e) => updateSectionField('services', 'title', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-2.5 text-white outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-2.5 text-white outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Section Subtitle</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Section Subtitle</label>
               <input
                 type="text"
                 value={services.subtitle || ''}
                 onChange={(e) => updateSectionField('services', 'subtitle', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-2.5 text-white outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-2.5 text-white outline-none"
               />
             </div>
           </div>
 
           {/* List of Services */}
-          <div className="space-y-4 pt-4 border-t border-purple-500/15">
+          <div className="space-y-4 pt-4 border-t border-[#e8e2d5]/15">
             {(services.items || []).map((srv, sIdx) => (
-              <div key={srv.id || sIdx} className="p-5 rounded-2xl bg-[#140a28] border border-purple-500/20 space-y-4">
+              <div key={srv.id || sIdx} className="p-5 rounded-2xl bg-[#140a28] border border-[#e8e2d5]/20 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <span className="w-8 h-8 rounded-lg bg-purple-500/15 text-[#c084fc] flex items-center justify-center font-bold">
+                    <span className="w-8 h-8 rounded-lg bg-[#e8e2d5]/15 text-[#e8e2d5] flex items-center justify-center font-bold">
                       {srv.num || `0${sIdx + 1}`}
                     </span>
                     <span className="text-white font-bold text-sm">{srv.title || 'Untitled Discipline'}</span>
@@ -724,7 +724,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Discipline Name</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Discipline Name</label>
                     <input
                       type="text"
                       value={srv.title || ''}
@@ -733,11 +733,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newItems[sIdx] = { ...newItems[sIdx], title: e.target.value };
                         updateSectionField('services', 'items', newItems);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-white"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Tagline / Category</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Tagline / Category</label>
                     <input
                       type="text"
                       value={srv.tag || ''}
@@ -746,11 +746,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newItems[sIdx] = { ...newItems[sIdx], tag: e.target.value };
                         updateSectionField('services', 'items', newItems);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-white"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Badge Text</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Badge Text</label>
                     <input
                       type="text"
                       value={srv.badge || ''}
@@ -759,13 +759,13 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newItems[sIdx] = { ...newItems[sIdx], badge: e.target.value };
                         updateSectionField('services', 'items', newItems);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-[#c084fc]"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-[#e8e2d5]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-purple-300 uppercase block mb-1">Description</label>
+                  <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Description</label>
                   <textarea
                     rows={2}
                     value={srv.desc || ''}
@@ -774,13 +774,13 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       newItems[sIdx] = { ...newItems[sIdx], desc: e.target.value };
                       updateSectionField('services', 'items', newItems);
                     }}
-                    className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-white resize-none"
+                    className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-white resize-none"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Preview Image Path</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Preview Image Path</label>
                     <input
                       type="text"
                       value={srv.image || ''}
@@ -789,11 +789,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newItems[sIdx] = { ...newItems[sIdx], image: e.target.value };
                         updateSectionField('services', 'items', newItems);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-white"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Tags (Comma-separated)</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Tags (Comma-separated)</label>
                     <input
                       type="text"
                       value={Array.isArray(srv.tags) ? srv.tags.join(', ') : (srv.tags || '')}
@@ -802,7 +802,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newItems[sIdx] = { ...newItems[sIdx], tags: e.target.value.split(',').map(s => s.trim()) };
                         updateSectionField('services', 'items', newItems);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-white"
                     />
                   </div>
                 </div>
@@ -814,11 +814,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
       {/* ================= 5. TEAM & ARCHITECTS ================= */}
       {activeSection === 'team' && (
-        <div className="bg-[#0e071c]/90 border border-purple-500/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between pb-4 border-b border-purple-500/15">
+        <div className="bg-[#0e071c]/90 border border-[#e8e2d5]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-[#e8e2d5]/15">
             <div>
               <h3 className="text-lg font-bold text-white font-sans">Principal Architects & Bench Leads</h3>
-              <p className="text-purple-300/70 text-xs">Manage partners, systems engineers, design directors, and recruitment fellowship details.</p>
+              <p className="text-[#d4c5a9]/70 text-xs">Manage partners, systems engineers, design directors, and recruitment fellowship details.</p>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -836,7 +836,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   });
                   updateSectionField('team', 'members', newMembers);
                 }}
-                className="px-3.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-[#c084fc] hover:text-white border border-purple-500/30 flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-[#e8e2d5]/20 hover:bg-[#e8e2d5]/30 text-[#e8e2d5] hover:text-white border border-[#e8e2d5]/30 flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Architect</span>
@@ -844,7 +844,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               <button
                 type="button"
                 onClick={() => handleResetSection('team')}
-                className="px-3 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-[11px] border border-purple-500/20 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#e8e2d5]/10 hover:bg-[#e8e2d5]/20 text-[#d4c5a9] text-[11px] border border-[#e8e2d5]/20 cursor-pointer"
               >
                 Reset
               </button>
@@ -853,48 +853,48 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Section Badge</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Section Badge</label>
               <input
                 type="text"
                 value={team.sectionBadge || ''}
                 onChange={(e) => updateSectionField('team', 'sectionBadge', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-2.5 text-white outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-2.5 text-white outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Section Title</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Section Title</label>
               <input
                 type="text"
                 value={team.title || ''}
                 onChange={(e) => updateSectionField('team', 'title', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-2.5 text-white outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-2.5 text-white outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Fellowship Recruitment Email</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Fellowship Recruitment Email</label>
               <input
                 type="text"
                 value={team.fellowshipEmail || ''}
                 onChange={(e) => updateSectionField('team', 'fellowshipEmail', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-2.5 text-white outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-2.5 text-white outline-none"
               />
             </div>
           </div>
 
           {/* Members List */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-purple-500/15">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-[#e8e2d5]/15">
             {(team.members || []).map((member, mIdx) => (
-              <div key={member.id || mIdx} className="p-4 rounded-2xl bg-[#140a28] border border-purple-500/20 space-y-3">
+              <div key={member.id || mIdx} className="p-4 rounded-2xl bg-[#140a28] border border-[#e8e2d5]/20 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <img
                       src={member.image || '/assets/t3-img-1.webp'}
                       alt={member.name}
-                      className="w-10 h-10 rounded-xl object-cover border border-purple-500/30"
+                      className="w-10 h-10 rounded-xl object-cover border border-[#e8e2d5]/30"
                     />
                     <div>
                       <span className="text-white font-bold text-sm block">{member.name || 'Architect Name'}</span>
-                      <span className="text-purple-400 text-xs">{member.role || 'Role'}</span>
+                      <span className="text-[#e8e2d5] text-xs">{member.role || 'Role'}</span>
                     </div>
                   </div>
                   <button
@@ -912,7 +912,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Name</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Name</label>
                     <input
                       type="text"
                       value={member.name || ''}
@@ -921,11 +921,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newMembers[mIdx] = { ...newMembers[mIdx], name: e.target.value };
                         updateSectionField('team', 'members', newMembers);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Role Title</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Role Title</label>
                     <input
                       type="text"
                       value={member.role || ''}
@@ -934,14 +934,14 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newMembers[mIdx] = { ...newMembers[mIdx], role: e.target.value };
                         updateSectionField('team', 'members', newMembers);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Specialty</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Specialty</label>
                     <input
                       type="text"
                       value={member.specialty || ''}
@@ -950,11 +950,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newMembers[mIdx] = { ...newMembers[mIdx], specialty: e.target.value };
                         updateSectionField('team', 'members', newMembers);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Location Hub</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Location Hub</label>
                     <input
                       type="text"
                       value={member.location || ''}
@@ -963,13 +963,13 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newMembers[mIdx] = { ...newMembers[mIdx], location: e.target.value };
                         updateSectionField('team', 'members', newMembers);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-purple-300 uppercase block mb-1">Bio</label>
+                  <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Bio</label>
                   <textarea
                     rows={2}
                     value={member.bio || ''}
@@ -978,12 +978,12 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       newMembers[mIdx] = { ...newMembers[mIdx], bio: e.target.value };
                       updateSectionField('team', 'members', newMembers);
                     }}
-                    className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white resize-none"
+                    className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white resize-none"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-purple-300 uppercase block mb-1">Image URL / Path</label>
+                  <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Image URL / Path</label>
                   <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                     <input
                       type="text"
@@ -993,7 +993,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newMembers[mIdx] = { ...newMembers[mIdx], image: e.target.value };
                         updateSectionField('team', 'members', newMembers);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
                     />
                     <label style={{ margin: 0, cursor: 'pointer', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', background: '#4f46e5', color: '#fff', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
                       Upload
@@ -1024,16 +1024,16 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
       {/* ================= 6. INVESTMENT TIERS & PRICING ================= */}
       {activeSection === 'pricing' && (
-        <div className="bg-[#0e071c]/90 border border-purple-500/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between pb-4 border-b border-purple-500/15">
+        <div className="bg-[#0e071c]/90 border border-[#e8e2d5]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-[#e8e2d5]/15">
             <div>
               <h3 className="text-lg font-bold text-white font-sans">Investment Sprints & Architecture Tiers</h3>
-              <p className="text-purple-300/70 text-xs">Configure the 3 flagship engagement plans, deliverable bullets, timelines, and prices.</p>
+              <p className="text-[#d4c5a9]/70 text-xs">Configure the 3 flagship engagement plans, deliverable bullets, timelines, and prices.</p>
             </div>
             <button
               type="button"
               onClick={() => handleResetSection('pricing')}
-              className="px-3 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-[11px] border border-purple-500/20 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#e8e2d5]/10 hover:bg-[#e8e2d5]/20 text-[#d4c5a9] text-[11px] border border-[#e8e2d5]/20 cursor-pointer"
             >
               Reset Pricing Defaults
             </button>
@@ -1041,43 +1041,43 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Section Badge</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Section Badge</label>
               <input
                 type="text"
                 value={pricing.sectionBadge || ''}
                 onChange={(e) => updateSectionField('pricing', 'sectionBadge', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-2.5 text-white outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-2.5 text-white outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Section Title</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Section Title</label>
               <input
                 type="text"
                 value={pricing.title || ''}
                 onChange={(e) => updateSectionField('pricing', 'title', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-2.5 text-white outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-2.5 text-white outline-none"
               />
             </div>
             <div>
-              <label className="block text-purple-300 uppercase mb-2">Section Subtitle</label>
+              <label className="block text-[#d4c5a9] uppercase mb-2">Section Subtitle</label>
               <input
                 type="text"
                 value={pricing.subtitle || ''}
                 onChange={(e) => updateSectionField('pricing', 'subtitle', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-2.5 text-white outline-none"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-2.5 text-white outline-none"
               />
             </div>
           </div>
 
           {/* 3 Tiers Detailed Cards */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 pt-4 border-t border-purple-500/15">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 pt-4 border-t border-[#e8e2d5]/15">
             {(pricing.tiers || []).map((tier, tIdx) => (
               <div key={tier.id || tIdx} className={`p-5 rounded-2xl bg-[#140a28] border space-y-4 ${
-                tier.popular ? 'border-purple-400 shadow-[0_0_25px_rgba(139,92,246,0.25)]' : 'border-purple-500/20'
+                tier.popular ? 'border-purple-400 shadow-[0_0_25px_rgba(212,197,169,0.25)]' : 'border-[#e8e2d5]/20'
               }`}>
                 <div className="flex items-center justify-between">
                   <span className="text-white font-bold text-base">{tier.name}</span>
-                  <label className="flex items-center gap-1.5 text-[10px] text-purple-300 cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-[10px] text-[#d4c5a9] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={!!tier.popular}
@@ -1086,7 +1086,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newTiers[tIdx] = { ...newTiers[tIdx], popular: e.target.checked };
                         updateSectionField('pricing', 'tiers', newTiers);
                       }}
-                      className="rounded accent-purple-600"
+                      className="rounded accent-[#d4c5a9]"
                     />
                     <span>Highlight</span>
                   </label>
@@ -1094,7 +1094,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Price (e.g. $25,000+)</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Price (e.g. $25,000+)</label>
                     <input
                       type="text"
                       value={tier.price || ''}
@@ -1103,11 +1103,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newTiers[tIdx] = { ...newTiers[tIdx], price: e.target.value };
                         updateSectionField('pricing', 'tiers', newTiers);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white font-bold"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white font-bold"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Period (e.g. per sprint)</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Period (e.g. per sprint)</label>
                     <input
                       type="text"
                       value={tier.period || ''}
@@ -1116,14 +1116,14 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newTiers[tIdx] = { ...newTiers[tIdx], period: e.target.value };
                         updateSectionField('pricing', 'tiers', newTiers);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Timeline (e.g. 3–4 Weeks)</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Timeline (e.g. 3–4 Weeks)</label>
                     <input
                       type="text"
                       value={tier.timeline || ''}
@@ -1132,11 +1132,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newTiers[tIdx] = { ...newTiers[tIdx], timeline: e.target.value };
                         updateSectionField('pricing', 'tiers', newTiers);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-[#c084fc]"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-[#e8e2d5]"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Badge</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Badge</label>
                     <input
                       type="text"
                       value={tier.badge || ''}
@@ -1145,13 +1145,13 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newTiers[tIdx] = { ...newTiers[tIdx], badge: e.target.value };
                         updateSectionField('pricing', 'tiers', newTiers);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-purple-300 uppercase block mb-1">Description</label>
+                  <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Description</label>
                   <textarea
                     rows={2}
                     value={tier.description || ''}
@@ -1160,12 +1160,12 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       newTiers[tIdx] = { ...newTiers[tIdx], description: e.target.value };
                       updateSectionField('pricing', 'tiers', newTiers);
                     }}
-                    className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white resize-none"
+                    className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white resize-none"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-purple-300 uppercase block mb-1">Deliverables (1 per line)</label>
+                  <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Deliverables (1 per line)</label>
                   <textarea
                     rows={4}
                     value={Array.isArray(tier.features) ? tier.features.join('\n') : (tier.features || '')}
@@ -1174,12 +1174,12 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       newTiers[tIdx] = { ...newTiers[tIdx], features: e.target.value.split('\n').filter(Boolean) };
                       updateSectionField('pricing', 'tiers', newTiers);
                     }}
-                    className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white resize-none font-mono text-[11px]"
+                    className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white resize-none font-mono text-[11px]"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-purple-300 uppercase block mb-1">CTA Button Text</label>
+                  <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">CTA Button Text</label>
                   <input
                     type="text"
                     value={tier.ctaText || ''}
@@ -1188,7 +1188,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       newTiers[tIdx] = { ...newTiers[tIdx], ctaText: e.target.value };
                       updateSectionField('pricing', 'tiers', newTiers);
                     }}
-                    className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white"
+                    className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
                   />
                 </div>
               </div>
@@ -1199,11 +1199,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
       {/* ================= 7. SELECTED WORKS & PROJECTS ================= */}
       {activeSection === 'projects' && (
-        <div className="bg-[#0e071c]/90 border border-purple-500/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between pb-4 border-b border-purple-500/15">
+        <div className="bg-[#0e071c]/90 border border-[#e8e2d5]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-[#e8e2d5]/15">
             <div>
               <h3 className="text-lg font-bold text-white font-sans">Flagship Deployments & Case Studies</h3>
-              <p className="text-purple-300/70 text-xs">Manage client portfolio items, categories, tags, and architectural roles.</p>
+              <p className="text-[#d4c5a9]/70 text-xs">Manage client portfolio items, categories, tags, and architectural roles.</p>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -1223,7 +1223,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   });
                   updateSectionField('projects', 'items', newItems);
                 }}
-                className="px-3.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-[#c084fc] hover:text-white border border-purple-500/30 flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-[#e8e2d5]/20 hover:bg-[#e8e2d5]/30 text-[#e8e2d5] hover:text-white border border-[#e8e2d5]/30 flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Project</span>
@@ -1231,7 +1231,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               <button
                 type="button"
                 onClick={() => handleResetSection('projects')}
-                className="px-3 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-[11px] border border-purple-500/20 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#e8e2d5]/10 hover:bg-[#e8e2d5]/20 text-[#d4c5a9] text-[11px] border border-[#e8e2d5]/20 cursor-pointer"
               >
                 Reset
               </button>
@@ -1241,7 +1241,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
           {/* Projects List */}
           <div className="space-y-4">
             {(projects.items || []).map((proj, pIdx) => (
-              <div key={proj.id || pIdx} className="p-5 rounded-2xl bg-[#140a28] border border-purple-500/20 space-y-3">
+              <div key={proj.id || pIdx} className="p-5 rounded-2xl bg-[#140a28] border border-[#e8e2d5]/20 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-white font-bold text-sm">{proj.title || 'Untitled Project'}</span>
                   <button
@@ -1259,7 +1259,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Project Title</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Project Title</label>
                     <input
                       type="text"
                       value={proj.title || ''}
@@ -1268,11 +1268,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newItems[pIdx] = { ...newItems[pIdx], title: e.target.value };
                         updateSectionField('projects', 'items', newItems);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Client Name</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Client Name</label>
                     <input
                       type="text"
                       value={proj.client || ''}
@@ -1281,11 +1281,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newItems[pIdx] = { ...newItems[pIdx], client: e.target.value };
                         updateSectionField('projects', 'items', newItems);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Category</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Category</label>
                     <select
                       value={proj.category || 'Development'}
                       onChange={(e) => {
@@ -1293,7 +1293,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newItems[pIdx] = { ...newItems[pIdx], category: e.target.value };
                         updateSectionField('projects', 'items', newItems);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
                     >
                       <option value="Development">Development</option>
                       <option value="AI Systems">AI Systems</option>
@@ -1303,7 +1303,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                     </select>
                   </div>
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Year</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Year</label>
                     <input
                       type="text"
                       value={proj.year || '2026'}
@@ -1312,14 +1312,14 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newItems[pIdx] = { ...newItems[pIdx], year: e.target.value };
                         updateSectionField('projects', 'items', newItems);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Role & Scope</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Role & Scope</label>
                     <input
                       type="text"
                       value={proj.role || ''}
@@ -1328,11 +1328,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newItems[pIdx] = { ...newItems[pIdx], role: e.target.value };
                         updateSectionField('projects', 'items', newItems);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-[#c084fc]"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-[#e8e2d5]"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Image URL / Path</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Image URL / Path</label>
                     <input
                       type="text"
                       value={proj.image || ''}
@@ -1341,13 +1341,13 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newItems[pIdx] = { ...newItems[pIdx], image: e.target.value };
                         updateSectionField('projects', 'items', newItems);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-purple-300 uppercase block mb-1">Description</label>
+                  <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Description</label>
                   <textarea
                     rows={2}
                     value={proj.desc || ''}
@@ -1356,7 +1356,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       newItems[pIdx] = { ...newItems[pIdx], desc: e.target.value };
                       updateSectionField('projects', 'items', newItems);
                     }}
-                    className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white resize-none"
+                    className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white resize-none"
                   />
                 </div>
               </div>
@@ -1367,11 +1367,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
       {/* ================= 8. TECHNICAL FAQS ================= */}
       {activeSection === 'faqs' && (
-        <div className="bg-[#0e071c]/90 border border-purple-500/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between pb-4 border-b border-purple-500/15">
+        <div className="bg-[#0e071c]/90 border border-[#e8e2d5]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-[#e8e2d5]/15">
             <div>
               <h3 className="text-lg font-bold text-white font-sans">Technical FAQs & Questions</h3>
-              <p className="text-purple-300/70 text-xs">Manage answers to enterprise client questions regarding methodology, pricing, GEO, and vetting.</p>
+              <p className="text-[#d4c5a9]/70 text-xs">Manage answers to enterprise client questions regarding methodology, pricing, GEO, and vetting.</p>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -1385,7 +1385,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   });
                   updateSectionField('faqs', 'items', newItems);
                 }}
-                className="px-3.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-[#c084fc] hover:text-white border border-purple-500/30 flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-[#e8e2d5]/20 hover:bg-[#e8e2d5]/30 text-[#e8e2d5] hover:text-white border border-[#e8e2d5]/30 flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add FAQ</span>
@@ -1393,7 +1393,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               <button
                 type="button"
                 onClick={() => handleResetSection('faqs')}
-                className="px-3 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-[11px] border border-purple-500/20 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#e8e2d5]/10 hover:bg-[#e8e2d5]/20 text-[#d4c5a9] text-[11px] border border-[#e8e2d5]/20 cursor-pointer"
               >
                 Reset
               </button>
@@ -1402,9 +1402,9 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
           <div className="space-y-4">
             {(faqs.items || []).map((faq, fIdx) => (
-              <div key={faq.id || fIdx} className="p-4 rounded-2xl bg-[#140a28] border border-purple-500/20 space-y-3">
+              <div key={faq.id || fIdx} className="p-4 rounded-2xl bg-[#140a28] border border-[#e8e2d5]/20 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-purple-400 font-bold text-xs">Question #{fIdx + 1}</span>
+                  <span className="text-[#e8e2d5] font-bold text-xs">Question #{fIdx + 1}</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -1419,7 +1419,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-purple-300 uppercase block mb-1">Question</label>
+                  <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Question</label>
                   <input
                     type="text"
                     value={faq.q || ''}
@@ -1428,12 +1428,12 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       newItems[fIdx] = { ...newItems[fIdx], q: e.target.value };
                       updateSectionField('faqs', 'items', newItems);
                     }}
-                    className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-white font-bold"
+                    className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-white font-bold"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-purple-300 uppercase block mb-1">Answer</label>
+                  <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Answer</label>
                   <textarea
                     rows={3}
                     value={faq.a || ''}
@@ -1442,7 +1442,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       newItems[fIdx] = { ...newItems[fIdx], a: e.target.value };
                       updateSectionField('faqs', 'items', newItems);
                     }}
-                    className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-white resize-none leading-relaxed"
+                    className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-white resize-none leading-relaxed"
                   />
                 </div>
               </div>
@@ -1453,11 +1453,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
       {/* ================= 9. CLIENT TESTIMONIALS ================= */}
       {activeSection === 'testimonials' && (
-        <div className="bg-[#0e071c]/90 border border-purple-500/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between pb-4 border-b border-purple-500/15">
+        <div className="bg-[#0e071c]/90 border border-[#e8e2d5]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-[#e8e2d5]/15">
             <div>
               <h3 className="text-lg font-bold text-white font-sans">Institutional Validation & Reviews</h3>
-              <p className="text-purple-300/70 text-xs">Manage client executive statements, verified metric badges, and company affiliations.</p>
+              <p className="text-[#d4c5a9]/70 text-xs">Manage client executive statements, verified metric badges, and company affiliations.</p>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -1475,7 +1475,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   });
                   updateSectionField('testimonials', 'items', newItems);
                 }}
-                className="px-3.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-[#c084fc] hover:text-white border border-purple-500/30 flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-[#e8e2d5]/20 hover:bg-[#e8e2d5]/30 text-[#e8e2d5] hover:text-white border border-[#e8e2d5]/30 flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Review</span>
@@ -1483,7 +1483,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               <button
                 type="button"
                 onClick={() => handleResetSection('testimonials')}
-                className="px-3 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-[11px] border border-purple-500/20 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#e8e2d5]/10 hover:bg-[#e8e2d5]/20 text-[#d4c5a9] text-[11px] border border-[#e8e2d5]/20 cursor-pointer"
               >
                 Reset
               </button>
@@ -1492,7 +1492,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
           <div className="space-y-4">
             {(testimonials.items || []).map((t, tIdx) => (
-              <div key={t.id || tIdx} className="p-4 rounded-2xl bg-[#140a28] border border-purple-500/20 space-y-3">
+              <div key={t.id || tIdx} className="p-4 rounded-2xl bg-[#140a28] border border-[#e8e2d5]/20 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-white font-bold text-sm">{t.name || 'Client Name'}</span>
                   <button
@@ -1510,7 +1510,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Executive Name</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Executive Name</label>
                     <input
                       type="text"
                       value={t.name || ''}
@@ -1519,11 +1519,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newItems[tIdx] = { ...newItems[tIdx], name: e.target.value };
                         updateSectionField('testimonials', 'items', newItems);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Title & Role</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Title & Role</label>
                     <input
                       type="text"
                       value={t.role || ''}
@@ -1532,11 +1532,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newItems[tIdx] = { ...newItems[tIdx], role: e.target.value };
                         updateSectionField('testimonials', 'items', newItems);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-purple-300 uppercase block mb-1">Metric Badge (e.g. -80% Latency)</label>
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Metric Badge (e.g. -80% Latency)</label>
                     <input
                       type="text"
                       value={t.metric || ''}
@@ -1545,13 +1545,13 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newItems[tIdx] = { ...newItems[tIdx], metric: e.target.value };
                         updateSectionField('testimonials', 'items', newItems);
                       }}
-                      className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-emerald-400 font-bold"
+                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-emerald-400 font-bold"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-purple-300 uppercase block mb-1">Quote</label>
+                  <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Quote</label>
                   <textarea
                     rows={3}
                     value={t.quote || ''}
@@ -1560,7 +1560,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       newItems[tIdx] = { ...newItems[tIdx], quote: e.target.value };
                       updateSectionField('testimonials', 'items', newItems);
                     }}
-                    className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white resize-none"
+                    className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white resize-none"
                   />
                 </div>
               </div>
@@ -1571,11 +1571,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
       {/* ================= 10. COMPLIANCE & POLICIES ================= */}
       {activeSection === 'policies' && (
-        <div className="bg-[#0e071c]/90 border border-purple-500/20 rounded-3xl p-6 sm:p-8 space-y-8 text-xs font-mono shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between pb-4 border-b border-purple-500/15">
+        <div className="bg-[#0e071c]/90 border border-[#e8e2d5]/20 rounded-3xl p-6 sm:p-8 space-y-8 text-xs font-mono shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-[#e8e2d5]/15">
             <div>
               <h3 className="text-lg font-bold text-white font-sans">Payment & Privacy Policy Frameworks</h3>
-              <p className="text-purple-300/70 text-xs">Edit the clauses, headings, and legal terms published on /payment-policy and /privacy-policy.</p>
+              <p className="text-[#d4c5a9]/70 text-xs">Edit the clauses, headings, and legal terms published on /payment-policy and /privacy-policy.</p>
             </div>
             <button
               type="button"
@@ -1583,7 +1583,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                 handleResetSection('paymentPolicy');
                 handleResetSection('privacyPolicy');
               }}
-              className="px-3 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-[11px] border border-purple-500/20 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#e8e2d5]/10 hover:bg-[#e8e2d5]/20 text-[#d4c5a9] text-[11px] border border-[#e8e2d5]/20 cursor-pointer"
             >
               Reset Policies
             </button>
@@ -1592,47 +1592,47 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
           {/* Payment Policy Block */}
           <div className="space-y-4">
             <h4 className="text-white font-bold text-sm flex items-center gap-2">
-              <DollarSign className="w-4 h-4 text-[#c084fc]" />
+              <DollarSign className="w-4 h-4 text-[#e8e2d5]" />
               <span>Payment Policy Page Content</span>
             </h4>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-purple-300 uppercase mb-1">Page Title</label>
+                <label className="block text-[#d4c5a9] uppercase mb-1">Page Title</label>
                 <input
                   type="text"
                   value={paymentPolicy.title || ''}
                   onChange={(e) => updateSectionField('paymentPolicy', 'title', e.target.value)}
-                  className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-2.5 text-white"
+                  className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-2.5 text-white"
                 />
               </div>
               <div>
-                <label className="block text-purple-300 uppercase mb-1">Badge</label>
+                <label className="block text-[#d4c5a9] uppercase mb-1">Badge</label>
                 <input
                   type="text"
                   value={paymentPolicy.badge || ''}
                   onChange={(e) => updateSectionField('paymentPolicy', 'badge', e.target.value)}
-                  className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-2.5 text-white"
+                  className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-2.5 text-white"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-purple-300 uppercase mb-1">Subtitle</label>
+              <label className="block text-[#d4c5a9] uppercase mb-1">Subtitle</label>
               <input
                 type="text"
                 value={paymentPolicy.subtitle || ''}
                 onChange={(e) => updateSectionField('paymentPolicy', 'subtitle', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-2.5 text-white"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-2.5 text-white"
               />
             </div>
 
             <div className="space-y-3 pt-2">
-              <span className="text-purple-300 font-bold block">Payment Policy Clauses</span>
+              <span className="text-[#d4c5a9] font-bold block">Payment Policy Clauses</span>
               {(paymentPolicy.sections || []).map((sec, idx) => (
-                <div key={idx} className="p-3.5 rounded-xl bg-[#140a28] border border-purple-500/20 space-y-2">
+                <div key={idx} className="p-3.5 rounded-xl bg-[#140a28] border border-[#e8e2d5]/20 space-y-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-[#c084fc] font-bold">Section {sec.num || idx + 1}:</span>
+                    <span className="text-[#e8e2d5] font-bold">Section {sec.num || idx + 1}:</span>
                     <input
                       type="text"
                       value={sec.title || ''}
@@ -1641,7 +1641,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newSecs[idx] = { ...newSecs[idx], title: e.target.value };
                         updateSectionField('paymentPolicy', 'sections', newSecs);
                       }}
-                      className="flex-1 bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1 text-white font-bold"
+                      className="flex-1 bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1 text-white font-bold"
                     />
                   </div>
                   <textarea
@@ -1652,7 +1652,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       newSecs[idx] = { ...newSecs[idx], content: e.target.value };
                       updateSectionField('paymentPolicy', 'sections', newSecs);
                     }}
-                    className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white resize-none"
+                    className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white resize-none"
                   />
                 </div>
               ))}
@@ -1660,49 +1660,49 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
           </div>
 
           {/* Privacy Policy Block */}
-          <div className="space-y-4 pt-6 border-t border-purple-500/20">
+          <div className="space-y-4 pt-6 border-t border-[#e8e2d5]/20">
             <h4 className="text-white font-bold text-sm flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-[#c084fc]" />
+              <ShieldAlert className="w-4 h-4 text-[#e8e2d5]" />
               <span>Terms & Privacy Policy Page Content</span>
             </h4>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-purple-300 uppercase mb-1">Page Title</label>
+                <label className="block text-[#d4c5a9] uppercase mb-1">Page Title</label>
                 <input
                   type="text"
                   value={privacyPolicy.title || ''}
                   onChange={(e) => updateSectionField('privacyPolicy', 'title', e.target.value)}
-                  className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-2.5 text-white"
+                  className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-2.5 text-white"
                 />
               </div>
               <div>
-                <label className="block text-purple-300 uppercase mb-1">Badge</label>
+                <label className="block text-[#d4c5a9] uppercase mb-1">Badge</label>
                 <input
                   type="text"
                   value={privacyPolicy.badge || ''}
                   onChange={(e) => updateSectionField('privacyPolicy', 'badge', e.target.value)}
-                  className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-2.5 text-white"
+                  className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-2.5 text-white"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-purple-300 uppercase mb-1">Subtitle</label>
+              <label className="block text-[#d4c5a9] uppercase mb-1">Subtitle</label>
               <input
                 type="text"
                 value={privacyPolicy.subtitle || ''}
                 onChange={(e) => updateSectionField('privacyPolicy', 'subtitle', e.target.value)}
-                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-2.5 text-white"
+                className="w-full bg-[#141210] border border-[#e8e2d5]/25 rounded-xl px-4 py-2.5 text-white"
               />
             </div>
 
             <div className="space-y-3 pt-2">
-              <span className="text-purple-300 font-bold block">Privacy Policy Clauses</span>
+              <span className="text-[#d4c5a9] font-bold block">Privacy Policy Clauses</span>
               {(privacyPolicy.sections || []).map((sec, idx) => (
-                <div key={idx} className="p-3.5 rounded-xl bg-[#140a28] border border-purple-500/20 space-y-2">
+                <div key={idx} className="p-3.5 rounded-xl bg-[#140a28] border border-[#e8e2d5]/20 space-y-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-[#c084fc] font-bold">Section {sec.num || idx + 1}:</span>
+                    <span className="text-[#e8e2d5] font-bold">Section {sec.num || idx + 1}:</span>
                     <input
                       type="text"
                       value={sec.title || ''}
@@ -1711,7 +1711,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                         newSecs[idx] = { ...newSecs[idx], title: e.target.value };
                         updateSectionField('privacyPolicy', 'sections', newSecs);
                       }}
-                      className="flex-1 bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1 text-white font-bold"
+                      className="flex-1 bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1 text-white font-bold"
                     />
                   </div>
                   <textarea
@@ -1722,7 +1722,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       newSecs[idx] = { ...newSecs[idx], content: e.target.value };
                       updateSectionField('privacyPolicy', 'sections', newSecs);
                     }}
-                    className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-white resize-none"
+                    className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white resize-none"
                   />
                 </div>
               ))}
@@ -1734,31 +1734,31 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
       {/* 1.5 SITE SETTINGS & SEO */}
       {activeSection === 'settings' && (
-        <div className="p-6 rounded-2xl bg-[#100722] border border-purple-500/20 space-y-5">
+        <div className="p-6 rounded-2xl bg-[#100722] border border-[#e8e2d5]/20 space-y-5">
           <div>
             <h2 className="text-lg font-bold text-white font-sans">Site Settings &amp; SEO</h2>
-            <p className="text-xs text-purple-300/60 font-mono">Configure global site metadata, theme accent, maintenance mode, and footer copyright.</p>
+            <p className="text-xs text-[#d4c5a9]/60 font-mono">Configure global site metadata, theme accent, maintenance mode, and footer copyright.</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-mono text-purple-300">Site Title (Browser Tab)</label>
+              <label className="text-xs font-mono text-[#d4c5a9]">Site Title (Browser Tab)</label>
               <input
                 type="text"
                 placeholder="CodeX Plus — Digital Engineering Studio"
                 value={cmsData?.settings?.siteTitle || ''}
                 onChange={e => updateSectionField('settings', 'siteTitle', e.target.value)}
-                className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-xs text-white"
+                className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-xs text-white"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-mono text-purple-300">Favicon URL / Upload Image</label>
+              <label className="text-xs font-mono text-[#d4c5a9]">Favicon URL / Upload Image</label>
               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                 <input
                   type="text"
                   placeholder="/favicon.ico"
                   value={cmsData?.settings?.favicon || ''}
                   onChange={e => updateSectionField('settings', 'favicon', e.target.value)}
-                  className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-xs text-white"
+                  className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-xs text-white"
                 />
                 <label style={{ margin: 0, cursor: 'pointer', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', background: '#4f46e5', color: '#fff', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
                   Upload
@@ -1778,68 +1778,68 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               </div>
             </div>
             <div className="space-y-1.5 md:col-span-2">
-              <label className="text-xs font-mono text-purple-300">Meta Description (SEO)</label>
+              <label className="text-xs font-mono text-[#d4c5a9]">Meta Description (SEO)</label>
               <textarea
                 rows={2}
                 placeholder="High-performance web applications, AI systems, and digital products."
                 value={cmsData?.settings?.metaDescription || ''}
                 onChange={e => updateSectionField('settings', 'metaDescription', e.target.value)}
-                className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-xs text-white resize-none"
+                className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-xs text-white resize-none"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-mono text-purple-300">Primary Accent Color</label>
+              <label className="text-xs font-mono text-[#d4c5a9]">Primary Accent Color</label>
               <div className="flex items-center gap-2">
                 <input
                   type="color"
                   value={cmsData?.settings?.accentColor || '#8b5cf6'}
                   onChange={e => updateSectionField('settings', 'accentColor', e.target.value)}
-                  className="h-9 w-12 rounded bg-transparent border border-purple-500/25 cursor-pointer"
+                  className="h-9 w-12 rounded bg-transparent border border-[#e8e2d5]/25 cursor-pointer"
                 />
                 <input
                   type="text"
                   value={cmsData?.settings?.accentColor || '#8b5cf6'}
                   onChange={e => updateSectionField('settings', 'accentColor', e.target.value)}
-                  className="flex-1 bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-xs font-mono text-white"
+                  className="flex-1 bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-xs font-mono text-white"
                 />
               </div>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-mono text-purple-300">Google Analytics / Tracking ID</label>
+              <label className="text-xs font-mono text-[#d4c5a9]">Google Analytics / Tracking ID</label>
               <input
                 type="text"
                 placeholder="G-XXXXXXXXXX"
                 value={cmsData?.settings?.analyticsId || ''}
                 onChange={e => updateSectionField('settings', 'analyticsId', e.target.value)}
-                className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-xs font-mono text-white"
+                className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-xs font-mono text-white"
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-mono text-purple-300">Footer Copyright Text</label>
+              <label className="text-xs font-mono text-[#d4c5a9]">Footer Copyright Text</label>
               <input
                 type="text"
                 placeholder="© 2026 CodeX Plus. All rights reserved."
                 value={cmsData?.settings?.copyright || ''}
                 onChange={e => updateSectionField('settings', 'copyright', e.target.value)}
-                className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-xs text-white"
+                className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-xs text-white"
               />
             </div>
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[#180c33] border border-purple-500/20">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-[#191613] border border-[#e8e2d5]/20">
               <div>
                 <div className="text-xs font-mono text-white font-bold">Maintenance Mode</div>
-                <div className="text-[11px] text-purple-300/60">Show maintenance page to public visitors</div>
+                <div className="text-[11px] text-[#d4c5a9]/60">Show maintenance page to public visitors</div>
               </div>
               <input
                 type="checkbox"
                 checked={Boolean(cmsData?.settings?.maintenanceMode)}
                 onChange={e => updateSectionField('settings', 'maintenanceMode', e.target.checked)}
-                className="w-4 h-4 accent-purple-600 cursor-pointer"
+                className="w-4 h-4 accent-[#d4c5a9] cursor-pointer"
               />
             </div>
-            <div className="flex items-center justify-between p-3 rounded-xl bg-[#180c33] border border-purple-500/20">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-[#191613] border border-[#e8e2d5]/20">
               <div>
                 <div className="text-xs font-mono text-white font-bold">Developer Mode (This Browser)</div>
-                <div className="text-[11px] text-purple-300/60">Bypass maintenance page for you while testing</div>
+                <div className="text-[11px] text-[#d4c5a9]/60">Bypass maintenance page for you while testing</div>
               </div>
               <input
                 type="checkbox"
@@ -1851,7 +1851,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                     window.localStorage.removeItem('codexplus_dev_mode');
                   }
                 }}
-                className="w-4 h-4 accent-purple-600 cursor-pointer"
+                className="w-4 h-4 accent-[#d4c5a9] cursor-pointer"
               />
             </div>
           </div>
@@ -1864,7 +1864,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-lg font-bold text-white font-sans">Journal &amp; Blog Posts</h2>
-              <p className="text-xs text-purple-300/60 font-mono">Add, edit, or remove articles shown in the Journal section.</p>
+              <p className="text-xs text-[#d4c5a9]/60 font-mono">Add, edit, or remove articles shown in the Journal section.</p>
             </div>
             <button
               type="button"
@@ -1875,16 +1875,16 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   posts: [...current, { title: 'New Article', category: 'Engineering', date: '2026', readTime: '4 min read', excerpt: '', image: '' }]
                 }));
               }}
-              className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-mono flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#d4c5a9] text-[#0a0a0a] hover:bg-purple-500 text-white text-xs font-mono flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" /> Add Post
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {(Array.isArray(cmsData?.posts) ? cmsData.posts : []).map((post, idx) => (
-              <div key={idx} className="p-4 rounded-2xl bg-[#100722] border border-purple-500/20 space-y-3">
+              <div key={idx} className="p-4 rounded-2xl bg-[#100722] border border-[#e8e2d5]/20 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono text-purple-300">Post #{idx + 1}</span>
+                  <span className="text-xs font-mono text-[#d4c5a9]">Post #{idx + 1}</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -1906,7 +1906,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                     updated[idx] = { ...updated[idx], title: e.target.value };
                     setCmsData(prev => ({ ...prev, posts: updated }));
                   }}
-                  className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-xs text-white"
+                  className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-xs text-white"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <input
@@ -1918,7 +1918,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       updated[idx] = { ...updated[idx], category: e.target.value };
                       setCmsData(prev => ({ ...prev, posts: updated }));
                     }}
-                    className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-xs text-white"
+                    className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-xs text-white"
                   />
                   <input
                     type="text"
@@ -1929,7 +1929,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       updated[idx] = { ...updated[idx], date: e.target.value };
                       setCmsData(prev => ({ ...prev, posts: updated }));
                     }}
-                    className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-xs text-white"
+                    className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-xs text-white"
                   />
                 </div>
                 <textarea
@@ -1941,7 +1941,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                     updated[idx] = { ...updated[idx], excerpt: e.target.value };
                     setCmsData(prev => ({ ...prev, posts: updated }));
                   }}
-                  className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-xs text-white resize-none"
+                  className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-xs text-white resize-none"
                 />
                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                   <input
@@ -1953,7 +1953,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       updated[idx] = { ...updated[idx], image: e.target.value };
                       setCmsData(prev => ({ ...prev, posts: updated }));
                     }}
-                    className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-xs text-white"
+                    className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-xs text-white"
                   />
                   <label style={{ margin: 0, cursor: 'pointer', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', background: '#4f46e5', color: '#fff', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
                     Upload
@@ -1984,7 +1984,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
       {/* 12. NAVIGATION, SEARCHES & MARQUEE */}
       {activeSection === 'navigation' && (
         <div className="space-y-6">
-          <div className="p-5 rounded-2xl bg-[#100722] border border-purple-500/20 space-y-4">
+          <div className="p-5 rounded-2xl bg-[#100722] border border-[#e8e2d5]/20 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white font-sans">Header &amp; Footer Navigation Links</h3>
               <button
@@ -1993,7 +1993,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   const current = Array.isArray(cmsData?.nav) ? cmsData.nav : [];
                   setCmsData(prev => ({ ...prev, nav: [...current, { label: 'New Link', href: '#section' }] }));
                 }}
-                className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-mono flex items-center gap-1 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#d4c5a9] text-[#0a0a0a] hover:bg-purple-500 text-white text-xs font-mono flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3 h-3" /> Add Link
               </button>
@@ -2010,7 +2010,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       updated[idx] = { ...updated[idx], label: e.target.value };
                       setCmsData(prev => ({ ...prev, nav: updated }));
                     }}
-                    className="flex-1 bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-xs text-white"
+                    className="flex-1 bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-xs text-white"
                   />
                   <input
                     type="text"
@@ -2021,7 +2021,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       updated[idx] = { ...updated[idx], href: e.target.value };
                       setCmsData(prev => ({ ...prev, nav: updated }));
                     }}
-                    className="flex-1 bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-xs text-white"
+                    className="flex-1 bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-xs text-white"
                   />
                   <button
                     type="button"
@@ -2040,22 +2040,22 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-5 rounded-2xl bg-[#100722] border border-purple-500/20 space-y-3">
+            <div className="p-5 rounded-2xl bg-[#100722] border border-[#e8e2d5]/20 space-y-3">
               <h3 className="text-sm font-bold text-white font-sans">Hero Quick Searches (one per line)</h3>
               <textarea
                 rows={5}
                 value={(Array.isArray(cmsData?.searches) ? cmsData.searches : []).join('\n')}
                 onChange={e => setCmsData(prev => ({ ...prev, searches: e.target.value.split('\n').filter(Boolean) }))}
-                className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-xs font-mono text-white"
+                className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-xs font-mono text-white"
               />
             </div>
-            <div className="p-5 rounded-2xl bg-[#100722] border border-purple-500/20 space-y-3">
+            <div className="p-5 rounded-2xl bg-[#100722] border border-[#e8e2d5]/20 space-y-3">
               <h3 className="text-sm font-bold text-white font-sans">Statement Marquee Lines (one per line)</h3>
               <textarea
                 rows={5}
                 value={(Array.isArray(cmsData?.marqueeLines) ? cmsData.marqueeLines : []).join('\n')}
                 onChange={e => setCmsData(prev => ({ ...prev, marqueeLines: e.target.value.split('\n').filter(Boolean) }))}
-                className="w-full bg-[#180c33] border border-purple-500/25 rounded-lg px-3 py-2 text-xs font-mono text-white"
+                className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-3 py-2 text-xs font-mono text-white"
               />
             </div>
           </div>
@@ -2064,11 +2064,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
       {/* 13. RAW JSON EDITOR */}
       {activeSection === 'raw' && (
-        <div className="p-5 rounded-2xl bg-[#100722] border border-purple-500/20 space-y-4">
+        <div className="p-5 rounded-2xl bg-[#100722] border border-[#e8e2d5]/20 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-white font-sans">Full CMS Raw JSON Editor</h2>
-              <p className="text-xs text-purple-300/60 font-mono">Edit any field in the entire CMS JSON directly, then click Apply JSON &amp; Publish.</p>
+              <p className="text-xs text-[#d4c5a9]/60 font-mono">Edit any field in the entire CMS JSON directly, then click Apply JSON &amp; Publish.</p>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -2077,7 +2077,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   setRawJsonText(JSON.stringify(cmsData, null, 2));
                   setRawJsonError(null);
                 }}
-                className="px-3 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 text-xs font-mono cursor-pointer"
+                className="px-3 py-2 rounded-xl bg-[#e8e2d5]/15 hover:bg-[#e8e2d5]/25 text-purple-200 text-xs font-mono cursor-pointer"
               >
                 Load Current JSON
               </button>
@@ -2107,16 +2107,16 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
             rows={18}
             value={rawJsonText || JSON.stringify(cmsData, null, 2)}
             onChange={e => setRawJsonText(e.target.value)}
-            className="w-full bg-[#090314] border border-purple-500/30 rounded-xl p-4 text-xs font-mono text-purple-100 leading-relaxed"
+            className="w-full bg-[#090314] border border-[#e8e2d5]/30 rounded-xl p-4 text-xs font-mono text-purple-100 leading-relaxed"
             spellCheck={false}
           />
         </div>
       )}
 
       {/* Floating Save Reminder */}
-      <div className="sticky bottom-6 z-30 p-4 rounded-2xl bg-[#100720]/95 border border-purple-500/30 shadow-[0_10px_40px_rgba(44,21,140,0.4)] backdrop-blur-xl flex items-center justify-between">
+      <div className="sticky bottom-6 z-30 p-4 rounded-2xl bg-[#100720]/95 border border-[#e8e2d5]/30 shadow-[0_10px_40px_rgba(44,21,140,0.4)] backdrop-blur-xl flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <Sparkles className="w-4 h-4 text-[#c084fc] animate-pulse" />
+          <Sparkles className="w-4 h-4 text-[#e8e2d5] animate-pulse" />
           <span className="text-xs font-mono text-purple-200">
             Unsaved changes in this tab are held in state until you publish.
           </span>
@@ -2125,7 +2125,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
           type="button"
           onClick={onPublish}
           disabled={publishing}
-          className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-mono text-xs font-bold uppercase tracking-wider shadow-[0_0_20px_rgba(139,92,246,0.5)] cursor-pointer disabled:opacity-50 flex items-center gap-2"
+          className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#d4c5a9] via-[#c8b696] to-[#b8a484] text-[#0a0a0a] hover:from-[#e8e2d5] hover:to-[#d4c5a9] text-white font-mono text-xs font-bold uppercase tracking-wider shadow-[0_0_20px_rgba(212,197,169,0.5)] cursor-pointer disabled:opacity-50 flex items-center gap-2"
         >
           <Save className="w-3.5 h-3.5" />
           <span>{publishing ? 'Publishing...' : 'Save & Publish All Changes'}</span>
