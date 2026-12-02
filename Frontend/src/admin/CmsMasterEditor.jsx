@@ -306,6 +306,16 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                 className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
               />
             </div>
+            <div>
+              <label className="block text-purple-300 uppercase mb-2">Hero Location Tag</label>
+              <input
+                type="text"
+                value={brand.city || ''}
+                onChange={(e) => updateSectionField('brand', 'city', e.target.value)}
+                placeholder="e.g. Karachi, Pakistan & Global Remote"
+                className="w-full bg-[#150a2b] border border-purple-500/25 rounded-xl px-4 py-3 text-white focus:border-[#a855f7] outline-none"
+              />
+            </div>
           </div>
 
           <div>
