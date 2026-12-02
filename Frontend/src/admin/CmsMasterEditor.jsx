@@ -1334,17 +1334,38 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Image URL / Path</label>
-                    <input
-                      type="text"
-                      value={proj.image || ''}
-                      onChange={(e) => {
-                        const newItems = [...projects.items];
-                        newItems[pIdx] = { ...newItems[pIdx], image: e.target.value };
-                        updateSectionField('projects', 'items', newItems);
-                      }}
-                      className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
-                    />
+                    <label className="text-[10px] text-[#d4c5a9] uppercase block mb-1">Image URL / Path (Upload or URL)</label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={proj.image || ''}
+                        onChange={(e) => {
+                          const newItems = [...projects.items];
+                          newItems[pIdx] = { ...newItems[pIdx], image: e.target.value };
+                          updateSectionField('projects', 'items', newItems);
+                        }}
+                        className="w-full bg-[#191613] border border-[#e8e2d5]/25 rounded-lg px-2.5 py-1.5 text-white"
+                      />
+                      <label className="cursor-pointer px-3 py-1.5 rounded-lg bg-[#d4c5a9] hover:bg-[#e8e2d5] text-[#0a0a0a] font-bold text-xs whitespace-nowrap">
+                        Upload
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            const r = new FileReader();
+                            r.onload = () => {
+                              const newItems = [...projects.items];
+                              newItems[pIdx] = { ...newItems[pIdx], image: r.result };
+                              updateSectionField('projects', 'items', newItems);
+                            };
+                            r.readAsDataURL(f);
+                          }}
+                        />
+                      </label>
+                    </div>
                   </div>
                 </div>
 
