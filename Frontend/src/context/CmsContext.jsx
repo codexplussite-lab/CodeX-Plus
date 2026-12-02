@@ -32,7 +32,7 @@ export function CmsProvider({ children }) {
   const fetchCmsContent = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/cms');
+      const res = await fetch('/api/cms', { cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.data && Object.keys(json.data).length > 0) {
@@ -91,6 +91,7 @@ export function CmsProvider({ children }) {
   }, [content?.settings]);
 
   const updateContent = async (newContent) => {
+    const previousContent = content;
     try {
       setContent(newContent);
       const res = await fetch('/api/cms', {
@@ -98,9 +99,20 @@ export function CmsProvider({ children }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newContent),
       });
-      const json = await res.json().catch(() => ({ success: true }));
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json || json.success === false) {
+        setContent(previousContent);
+        return {
+          success: false,
+          error: json?.message || json?.error || `Request failed with status ${res.status}`,
+        };
+      }
+      if (json.data) {
+        setContent(json.data);
+      }
       return json;
     } catch (err) {
+      setContent(previousContent);
       return { success: false, error: err.message };
     }
   };

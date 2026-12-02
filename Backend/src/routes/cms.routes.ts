@@ -5,6 +5,11 @@ const router = Router();
 
 // GET /api/cms - Retrieve published CMS content
 router.get('/', async (_req: Request, res: Response) => {
+  res.set({
+    'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+    Pragma: 'no-cache',
+    Expires: '0',
+  });
   const content = await storage.getCmsContent();
   res.status(200).json({
     success: true,
