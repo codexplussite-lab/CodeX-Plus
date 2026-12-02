@@ -75,16 +75,16 @@ export default function Team() {
         <div
           onClick={() => setSelected(null)}
           style={{
-            position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(7, 11, 25, 0.78)',
+            position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(10, 10, 10, 0.82)',
             backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem'
           }}
         >
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              background: '#0E152B', border: '1px solid rgba(139, 61, 255, 0.35)', borderRadius: '1.5rem',
-              maxWidth: '30rem', width: '100%', padding: '2rem', color: '#fff', position: 'relative',
-              boxShadow: '0 0 40px rgba(139, 61, 255, 0.3)'
+              background: '#141210', border: '1px solid rgba(232, 226, 213, 0.18)', borderRadius: '1.5rem',
+              maxWidth: '30rem', width: '100%', padding: '2rem', color: '#e8e2d5', position: 'relative',
+              boxShadow: '0 20px 60px rgba(0, 0, 0, 0.75)'
             }}
           >
             <button
@@ -93,8 +93,8 @@ export default function Team() {
               aria-label="Close"
               style={{
                 position: 'absolute', top: '1rem', right: '1rem', width: '2.2rem', height: '2.2rem',
-                borderRadius: '50%', background: 'rgba(255,255,255,0.08)', color: '#fff',
-                border: '1px solid rgba(255,255,255,0.15)', fontSize: '1.2rem', cursor: 'pointer'
+                borderRadius: '50%', background: 'rgba(232, 226, 213, 0.08)', color: '#e8e2d5',
+                border: '1px solid rgba(232, 226, 213, 0.18)', fontSize: '1.2rem', cursor: 'pointer'
               }}
             >
               ×
@@ -108,11 +108,11 @@ export default function Team() {
                 </div>
               )}
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 700, color: '#fff' }}>{selected.name}</h3>
-                <p style={{ margin: '0.25rem 0 0', color: '#38BDF8', fontSize: '0.95rem', fontWeight: 600 }}>{selected.role}</p>
+                <h3 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 700, color: '#e8e2d5' }}>{selected.name}</h3>
+                <p style={{ margin: '0.25rem 0 0', color: '#d4c5a9', fontSize: '0.95rem', fontWeight: 600 }}>{selected.role}</p>
               </div>
             </div>
-            <p style={{ margin: 0, color: '#94A3B8', lineHeight: 1.65, fontSize: '0.95rem' }}>
+            <p style={{ margin: 0, color: 'rgba(232, 226, 213, 0.72)', lineHeight: 1.65, fontSize: '0.95rem' }}>
               {selected.bio || selected.description || `${selected.name} is a key member of the Codex Plus team serving as ${selected.role}.`}
             </p>
           </div>
