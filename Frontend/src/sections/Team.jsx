@@ -9,7 +9,12 @@ import { useCms } from '../context/CmsContext.jsx';
 // Roster: hovering a name reveals a portrait that follows the cursor.
 export default function Team() {
   const { content } = useCms();
-  const team = content?.team || defaultteam; 
+  const rawTeam = content?.team || defaultteam;
+  const team = Array.isArray(rawTeam)
+    ? rawTeam
+    : Array.isArray(rawTeam?.members)
+      ? rawTeam.members
+      : defaultteam;
   const wrap = useRef(null);
   const portrait = useRef(null);
   const [hover, setHover] = useState(0);

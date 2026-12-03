@@ -4,13 +4,14 @@ import SplitText from '../components/bits/SplitText.jsx';
 import VariableProximity from '../components/bits/VariableProximity.jsx';
 import CircularText from '../components/bits/CircularText.jsx';
 import Magnet from '../components/bits/Magnet.jsx';
-import { brand as defaultbrand, searches as defaultsearches } from '../data/content.js';
-import { useCms } from '../context/CmsContext.jsx';
+import { brand as defaultbrand, hero as defaulthero, searches as defaultsearches } from '../data/content.js';
+import { normalizeHeroPills, useCms } from '../context/CmsContext.jsx';
 
 export default function Hero({ ready }) {
   const { content } = useCms();
-  const brand = content?.brand || defaultbrand; 
-  const searches = content?.searches || defaultsearches; 
+  const brand = content?.brand || defaultbrand;
+  const hero = content?.hero || defaulthero;
+  const searches = content?.searches || defaultsearches;
   const section = useRef(null);
   const orb = useRef(null);
 
@@ -24,21 +25,43 @@ export default function Hero({ ready }) {
       moveY((e.clientY / window.innerHeight - 0.5) * 40);
     };
     window.addEventListener('mousemove', onMove, { passive: true });
-    const hero = content?.hero || {};
-  const heroHeadline = [hero.titleLine1, hero.titleHighlight, hero.titleLine2].filter(Boolean).join(' ') || hero.title || 'From vision to reality. Design crafted to captivate.';
-  return () => window.removeEventListener('mousemove', onMove);
+    return () => window.removeEventListener('mousemove', onMove);
   }, []);
 
-  const hero = content?.hero || {};
-  const heroHeadline = [hero.titleLine1, hero.titleHighlight, hero.titleLine2].filter(Boolean).join(' ') || hero.title || 'From vision to reality. Design crafted to captivate.';
+  const locationTagline =
+    (hero.locationTagline && hero.locationTagline.trim()) ||
+    `${brand.name || defaultbrand.name} • ${brand.city || defaultbrand.city}`;
+
+  const splitHeadline = [hero.titleLine1, hero.titleHighlight, hero.titleLine2]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  const heroHeadline =
+    (hero.headline && hero.headline.trim()) ||
+    splitHeadline ||
+    hero.title ||
+    defaulthero.headline;
+
+  const heroSubtitle = (hero.subtitle || hero.description || '').trim();
+  const searchLabel = (hero.searchLabel && hero.searchLabel.trim()) || 'People also search for';
+  const pills = normalizeHeroPills(hero.pills, searches);
+
+  const rawAvailabilityText = (hero.availabilityText && hero.availabilityText.trim()) || 'Available for new projects • ';
+  const availabilityCircularText = rawAvailabilityText.endsWith('•') || rawAvailabilityText.endsWith('• ')
+    ? `${rawAvailabilityText.trim()} `
+    : `${rawAvailabilityText} • `;
+  const availabilityHref = (hero.availabilityHref && hero.availabilityHref.trim()) || '#contact';
+
   return (
     <section className="hero" id="top" ref={section}>
       <div className="hero__grid">
         <div className="hero__copy">
-          <p className="hero__tag">{brand.name} &bull; {brand.city}</p>
+          <p className="hero__tag">{locationTagline}</p>
           <div className="hero__headline">
             {ready && (
-              <SplitText key={heroHeadline} tag="h2"
+              <SplitText
+                key={heroHeadline}
+                tag="h2"
                 text={heroHeadline}
                 splitType="words"
                 effect="blur"
@@ -51,12 +74,17 @@ export default function Hero({ ready }) {
               />
             )}
           </div>
+          {heroSubtitle && (
+            <p className="hero__subtitle" style={{ marginTop: '1rem', color: 'var(--ink-soft)', maxWidth: '38rem', fontSize: '1.05rem', lineHeight: 1.55 }}>
+              {heroSubtitle}
+            </p>
+          )}
           <div className="hero__search">
-            <span>People also search for</span>
+            <span>{searchLabel}</span>
             <ul>
-              {searches.map(s => (
-                <li key={s}>
-                  <a href="#services">{s}</a>
+              {pills.map((pill, idx) => (
+                <li key={`${pill.label}-${idx}`}>
+                  <a href={pill.href || '#services'}>{pill.label}</a>
                 </li>
               ))}
             </ul>
@@ -67,8 +95,16 @@ export default function Hero({ ready }) {
           <span className="orb orb--a" />
           <span className="orb orb--b" />
           <Magnet padding={80} magnetStrength={4} wrapperClassName="hero__badge">
-            <a href="#contact" tabIndex={-1} data-cursor="Talk">
-              <CircularText text="Available for new projects • " size={168} fontSize={13} fontWeight={600} letterSpacing={2} spinDuration={22} onHover="slowDown">
+            <a href={availabilityHref} tabIndex={-1} data-cursor="Talk">
+              <CircularText
+                text={availabilityCircularText}
+                size={168}
+                fontSize={13}
+                fontWeight={600}
+                letterSpacing={2}
+                spinDuration={22}
+                onHover="slowDown"
+              >
                 <span className="hero__arrow">↘</span>
               </CircularText>
             </a>

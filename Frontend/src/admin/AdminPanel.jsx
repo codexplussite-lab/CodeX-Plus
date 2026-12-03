@@ -27,10 +27,10 @@ import { useCms } from '../context/CmsContext';
 
 export default function AdminPanel({ onBackToSite }) {
   const [user, setUser] = useState(null);
-  const { content: cmsContent, updateContent: updateCmsContent } = useCms();
+  const { content: cmsContent, updateContent: updateCmsContent, refreshContent } = useCms();
   const [cmsData, setCmsData] = useState(() => cmsContent);
   const [activeTab, setActiveTab] = useState('overview');
-  const [cmsSection, setCmsSection] = useState('brand');
+  const [cmsSection, setCmsSection] = useState('hero');
   const [cmsPublishing, setCmsPublishing] = useState(false);
   const [alert, setAlert] = useState(null);
 
@@ -98,9 +98,10 @@ export default function AdminPanel({ onBackToSite }) {
     try {
       const res = await updateCmsContent(cmsData);
       if (res && res.success !== false) {
-        setAlert({ type: 'success', text: 'Avista live website content successfully published and saved to backend!' });
+        await refreshContent();
+        setAlert({ type: 'success', text: 'CODEX+ live website content published & cache revalidated!' });
       } else {
-        setAlert({ type: 'error', text: 'Failed to publish CMS content.' });
+        setAlert({ type: 'error', text: res?.error || 'Failed to publish CMS content.' });
       }
     } catch {
       setAlert({ type: 'error', text: 'Network error publishing CMS content.' });
@@ -339,18 +340,20 @@ export default function AdminPanel({ onBackToSite }) {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', paddingLeft: '0.75rem', borderLeft: '2px solid rgba(99,102,241,0.2)', marginLeft: '0.75rem' }}>
             {[
+              { id: 'hero', label: 'Hero Section' },
+              { id: 'about', label: 'Key Metrics & About' },
+              { id: 'marquee', label: 'Primary Marquee Slider' },
+              { id: 'services', label: 'Services' },
+              { id: 'testimonials', label: 'Client Reviews' },
+              { id: 'journal', label: 'Journal & Posts' },
+              { id: 'footer', label: 'Footer Marquee & Socials' },
+              { id: 'projects', label: 'Projects' },
+              { id: 'pricing', label: 'Pricing' },
+              { id: 'team', label: 'Team Members' },
+              { id: 'faqs', label: 'Technical FAQs' },
               { id: 'brand', label: 'Global Brand & Hubs' },
               { id: 'settings', label: 'Site Settings & SEO' },
-              { id: 'hero', label: 'Hero Main Section' },
-              { id: 'about', label: 'About & Philosophy' },
-              { id: 'services', label: 'Services' },
-              { id: 'team', label: 'Team Members' },
-              { id: 'pricing', label: 'Pricing' },
-              { id: 'projects', label: 'Projects' },
-              { id: 'faqs', label: 'Technical FAQs' },
-              { id: 'testimonials', label: 'Client Feedback' },
-              { id: 'journal', label: 'Journal & Posts' },
-              { id: 'navigation', label: 'Nav, Searches & Marquee' },
+              { id: 'navigation', label: 'Navigation Links' },
               { id: 'policies', label: 'Compliance & Policies' },
               { id: 'raw', label: 'Raw JSON Editor' },
             ].map(sec => (

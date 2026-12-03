@@ -1,37 +1,115 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import CircularText from '../components/bits/CircularText.jsx';
-import Visual from '../components/Visual.jsx';
 import { testimonials as defaulttestimonials } from '../data/content.js';
 import { useCms } from '../context/CmsContext.jsx';
 
+function getInitials(name = '') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'CX';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export default function Testimonials() {
   const { content } = useCms();
-  const testimonials = content?.testimonials || defaulttestimonials; 
+  const rawTestimonials = content?.testimonials || defaulttestimonials;
+  const testimonials = Array.isArray(rawTestimonials) && rawTestimonials.length > 0
+    ? rawTestimonials
+    : Array.isArray(rawTestimonials?.items) && rawTestimonials.items.length > 0
+      ? rawTestimonials.items
+      : defaulttestimonials;
+
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1);
-  const t = testimonials[i];
+  const [imgErrors, setImgErrors] = useState({});
+
+  const safeIdx = testimonials.length > 0 ? i % testimonials.length : 0;
+  const t = testimonials[safeIdx] || defaulttestimonials[0];
+
+  useEffect(() => {
+    if (i >= testimonials.length && testimonials.length > 0) {
+      setI(0);
+    }
+  }, [testimonials.length, i]);
+
   const step = d => {
     setDir(d);
     setI(v => (v + d + testimonials.length) % testimonials.length);
   };
 
+  const hasValidAvatar = Boolean(t?.avatar && String(t.avatar).trim() && !imgErrors[safeIdx]);
+  const roleSubtitle = [t?.role, t?.company].filter(Boolean).join(t?.role && t?.company ? ' at ' : '');
+
   return (
     <section className="testimonials section" id="testimonials">
       <div className="wrap testimonials__layout">
         <div className="testimonials__badge">
-          <CircularText text="Trusted by founders • Trusted by founders • " size={150} fontSize={12} fontWeight={600} letterSpacing={2} spinDuration={26}>
-            {t?.avatar ? (
-              <img src={t.avatar} alt={t.name} className="testimonials__avatar" style={{ objectFit: 'cover' }} />
-            ) : (
-              <Visual seed={i + 3} className="testimonials__avatar" />
-            )}
+          <CircularText
+            text="Trusted by founders • Trusted by founders • "
+            size={150}
+            fontSize={12}
+            fontWeight={600}
+            letterSpacing={2}
+            spinDuration={26}
+          >
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`${safeIdx}-${t?.avatar || 'initials'}`}
+                initial={{ opacity: 0, scale: 0.86 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.86 }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                className="testimonials__avatar-wrap"
+                style={{
+                  width: '5rem',
+                  height: '5rem',
+                  borderRadius: '9999px',
+                  overflow: 'hidden',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'linear-gradient(135deg, #412D15 0%, #1F150C 60%, #290044 100%)',
+                  border: '1.5px solid rgba(225, 220, 201, 0.35)',
+                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
+                }}
+              >
+                {hasValidAvatar ? (
+                  <img
+                    src={t.avatar}
+                    alt={t.name || 'Reviewer'}
+                    className="testimonials__avatar"
+                    onError={() => setImgErrors(prev => ({ ...prev, [safeIdx]: true }))}
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                      borderRadius: '9999px',
+                    }}
+                  />
+                ) : (
+                  <span
+                    aria-label={t?.name || 'Reviewer initials'}
+                    style={{
+                      fontFamily: 'var(--display)',
+                      fontWeight: 700,
+                      fontSize: '1.35rem',
+                      letterSpacing: '0.04em',
+                      color: 'var(--ink)',
+                      userSelect: 'none',
+                    }}
+                  >
+                    {getInitials(t?.name)}
+                  </span>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </CircularText>
         </div>
         <div className="testimonials__body" aria-live="polite">
           <AnimatePresence mode="wait" custom={dir}>
             <motion.figure
-              key={i}
+              key={safeIdx}
               custom={dir}
               initial={{ opacity: 0, x: dir * 40, filter: 'blur(8px)' }}
               animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
@@ -42,16 +120,16 @@ export default function Testimonials() {
               dragElastic={0.2}
               onDragEnd={(_, info) => Math.abs(info.offset.x) > 80 && step(info.offset.x < 0 ? 1 : -1)}
             >
-              <blockquote>{t.quote}</blockquote>
+              <blockquote>{t?.quote}</blockquote>
               <figcaption>
-                <strong>{t.name}</strong>
-                <span>{t.role}</span>
+                <strong>{t?.name}</strong>
+                <span>{roleSubtitle}</span>
               </figcaption>
             </motion.figure>
           </AnimatePresence>
           <div className="testimonials__nav">
             <button className="round" onClick={() => step(-1)} aria-label="Previous testimonial">←</button>
-            <span>{i + 1} / {testimonials.length}</span>
+            <span>{safeIdx + 1} / {testimonials.length}</span>
             <button className="round" onClick={() => step(1)} aria-label="Next testimonial">→</button>
           </div>
         </div>

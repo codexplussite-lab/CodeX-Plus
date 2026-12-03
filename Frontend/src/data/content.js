@@ -3,17 +3,38 @@
 
 export const brand = {
   name: 'CODEXX PLUS',
+  siteName: 'CODEXX PLUS',
   wordmark: 'CODEXX',
   tagline: 'Next-Generation AI Innovation & Digital Solutions',
   email: 'contact@codexplus.site',
+  primaryEmail: 'contact@codexplus.site',
   phone: '+1 (415) 890-CODEX',
   city: 'San Francisco, CA & Zürich, Switzerland',
   socials: [
-    { label: 'X', href: 'https://twitter.com' },
-    { label: 'LinkedIn', href: 'https://linkedin.com' },
-    { label: 'GitHub', href: 'https://github.com' },
-    { label: 'Dribbble', href: 'https://dribbble.com' }
+    { label: 'X', href: 'https://twitter.com', icon: 'x', visible: true },
+    { label: 'LinkedIn', href: 'https://linkedin.com', icon: 'linkedin', visible: true },
+    { label: 'GitHub', href: 'https://github.com', icon: 'github', visible: true },
+    { label: 'Dribbble', href: 'https://dribbble.com', icon: 'dribbble', visible: true }
   ]
+};
+
+export const hero = {
+  locationTagline: 'CODEXX PLUS • San Francisco, CA & Zürich, Switzerland',
+  headline: 'Engineering Software, AI & Hardware for Modern Brands',
+  titleLine1: 'Engineering Software,',
+  titleHighlight: 'AI & Hardware',
+  titleLine2: 'for Modern Brands',
+  subtitle: '',
+  searchLabel: 'People also search for',
+  pills: [
+    { label: 'Autonomous AI', href: '#services' },
+    { label: 'Next.js 15', href: '#services' },
+    { label: 'Design Tokens', href: '#services' },
+    { label: 'High-Throughput Cloud', href: '#services' },
+    { label: 'WebGL Shaders', href: '#services' }
+  ],
+  availabilityText: 'Available for new projects • ',
+  availabilityHref: '#contact'
 };
 
 export const nav = [
@@ -46,10 +67,10 @@ export const about = {
   goal:
     'Deliver zero-defect digital ecosystems, high-throughput AI pipelines, and bespoke interfaces that captivate users and command enterprise valuations.',
   stats: [
-    { to: 120, suffix: '+', label: 'Flagship projects shipped' },
-    { to: 99.98, suffix: '%', label: 'Platform reliability SLA', decimals: 2 },
-    { to: 500, suffix: '+', label: 'Enterprise partners' },
-    { to: 4.9, suffix: '/5', label: 'Average client rating', decimals: 1 }
+    { value: '120+', to: 120, suffix: '+', label: 'Flagship projects shipped' },
+    { value: '99.98%', to: 99.98, suffix: '%', label: 'Platform reliability SLA', decimals: 2 },
+    { value: '500+', to: 500, suffix: '+', label: 'Enterprise partners' },
+    { value: '4.9/5', to: 4.9, suffix: '/5', label: 'Average client rating', decimals: 1 }
   ]
 };
 
@@ -57,6 +78,18 @@ export const marqueeLines = [
   'Autonomous Intelligence & Full-Stack Systems Architecture',
   'From Vision to Reality — Software Crafted to Captivate'
 ];
+
+export const primaryMarquee = {
+  row1: [
+    'Autonomous Intelligence & Full-Stack Systems Architecture',
+    'Enterprise AI & Cloud Infrastructure'
+  ],
+  row2: [
+    'From Vision to Reality',
+    'Software Crafted to Captivate'
+  ],
+  speed: 60
+};
 
 export const services = [
   {
@@ -197,7 +230,7 @@ export const team = [
   {
     name: 'Julian Croft',
     role: 'Lead Spatial Computing Architect',
-    image: '/assets/author-4.webp'
+    image: '/assets/t3-img-8.webp'
   }
 ];
 
@@ -241,19 +274,73 @@ export const testimonials = [
 
 export const posts = [
   {
+    id: 'post-geo-discovery',
     title: 'The Rise of Generative Engine Optimization (GEO): Securing Discovery in the Age of LLMs',
+    category: 'AI & Discovery',
     date: 'May 17, 2025',
-    excerpt: 'Traditional Google SEO is no longer sufficient. Explore how structuring your data tokens and knowledge graph citations ensures Perplexity, ChatGPT, and Gemini cite your brand authoritative.'
+    readTime: '6 min read',
+    image: '/assets/p3-img-2.webp',
+    gallery: ['/assets/p3-img-3.webp', '/assets/p3-img-5.webp'],
+    excerpt: 'Traditional Google SEO is no longer sufficient. Explore how structuring your data tokens and knowledge graph citations ensures Perplexity, ChatGPT, and Gemini cite your brand authoritative.',
+    body: `As enterprise buyers increasingly bypass ten-blue-link search engines in favor of conversational answer engines—Perplexity, ChatGPT Search, Claude, and Google AI Overviews—traditional keyword-stuffed SEO playbooks are rapidly losing leverage.
+
+## From PageRank to Retrieval-Augmented Authority
+
+Large language models synthesize answers by weighting semantic clarity, entity co-occurrence, verifiable metrics, and structured schema graphs. When a CTO asks an answer engine to shortlist autonomous AI architecture studios, the model retrieves high-signal passages with unambiguous technical claims rather than generic marketing copy.
+
+### Core Pillars of Generative Engine Optimization
+
+- **Deterministic Schema & Knowledge Graphs:** Embedding rich JSON-LD entities linking leadership, shipped case studies, and verified performance benchmarks.
+- **Citation-Ready Technical Prose:** Structuring whitepapers and architectural notes with clear definitions, empirical latency metrics, and quotable executive thesis statements.
+- **Cross-Domain Authority Signals:** Aligning GitHub repositories, technical documentation, and institutional press into a coherent entity footprint.
+
+At CODEXX PLUS, every flagship platform we ship is engineered from day one with dual-layer discoverability—commanding both algorithmic search rankings and generative LLM citations.`
   },
   {
+    id: 'post-multi-agent-workflows',
     title: 'Deterministic Multi-Agent Workflows: Moving Beyond Hallucinating Enterprise Chatbots',
+    category: 'Systems Architecture',
     date: 'Apr 22, 2025',
-    excerpt: 'Why enterprise autonomy requires rigid state validation, cryptographic audit boundaries, and multi-agent consensus protocols to replace brittle single-prompt implementations.'
+    readTime: '8 min read',
+    image: '/assets/p3-img-4.webp',
+    gallery: ['/assets/p3-img-6.webp'],
+    excerpt: 'Why enterprise autonomy requires rigid state validation, cryptographic audit boundaries, and multi-agent consensus protocols to replace brittle single-prompt implementations.',
+    body: `First-generation enterprise AI initiatives overwhelmingly stalled in pilot purgatory for one reason: wrapping a single unconstrained prompt around sensitive production APIs creates non-deterministic failure modes that compliance and engineering leaders cannot tolerate.
+
+## Engineering Bounded Autonomy
+
+Production-grade autonomous systems treat LLMs as reasoning kernels inside strictly typed state machines—never as unchecked control loops. Every tool invocation passes through schema validation, role-based policy gates, and deterministic retry boundaries.
+
+### Architectural Blueprint for Zero-Hallucination Pipelines
+
+- **Typed State Graphs:** Decomposing complex workflows into discrete planner, executor, and verifier nodes with explicit JSON schema contracts.
+- **Cryptographic Audit Trails:** Recording every prompt, context retrieval chunk, and tool payload for full institutional observability and SOC2 compliance.
+- **Sub-100ms Edge Orchestration:** Pairing quantized specialist models for routing with frontier reasoning models reserved strictly for high-complexity synthesis.
+
+When engineered with rigor, multi-agent systems compress weeks of manual analyst operations into seconds of verifiable compute.`
   },
   {
+    id: 'post-dark-luxury-design',
     title: 'The Dark Luxury Design Language: Why High-Prestige Software Wins Enterprise Deals',
+    category: 'Design Systems',
     date: 'Mar 14, 2025',
-    excerpt: 'Enterprise software does not have to feel like a bland spreadsheet. Deep obsidian surfaces, subtle specular highlights, and commanding typography build instant investor prestige.'
+    readTime: '5 min read',
+    image: '/assets/s3-img-1.webp',
+    gallery: ['/assets/p1-img-1.webp'],
+    excerpt: 'Enterprise software does not have to feel like a bland spreadsheet. Deep obsidian surfaces, subtle specular highlights, and commanding typography build instant investor prestige.',
+    body: `Within the first four seconds of landing on an enterprise product or studio flagship, executive buyers form an intuitive judgment about engineering rigor. Cluttered layouts, jarring transitions, and generic component kits silently erode pricing power.
+
+## Precision Craft as a Commercial Moat
+
+The dark luxury aesthetic is not mere decoration—it is visual discipline borrowed from horology, industrial hardware, and cinema. Deep obsidian surfaces reduce eye fatigue, draw focus to critical telemetry, and allow subtle specular borders and fluid motion physics to guide attention effortlessly.
+
+### Anatomy of High-Craft Interfaces
+
+- **Optical Typography Scales:** Pairing expressive variable display grotesques with tabular-numeral sans-serifs for crystal-clear data density.
+- **Spring-Physics Choreography:** Replacing linear CSS snaps with interruptible, velocity-aware transitions that feel tactile and immediate.
+- **Three-Tier Token Architecture:** Enforcing strict primitive, semantic, and component design tokens so brand coherence scales across web, mobile, and spatial surfaces.
+
+Software crafted to captivate commands higher contract values, accelerates enterprise trust, and turns product demos into category-defining moments.`
   }
 ];
 
@@ -266,3 +353,98 @@ export const partners = [
   'Veritas Capital',
   'Apex Cloud'
 ];
+
+export const pricing = {
+  sectionBadge: 'Transparent Commercial Architecture',
+  title: 'Investment Sprints & Retainers',
+  subtitle: 'Predictable milestone sprints and dedicated senior engineering bandwidth.',
+  tiers: [
+    {
+      id: 'tier-sprint',
+      name: 'Flagship Sprint',
+      price: '$25,000+',
+      period: 'per engagement',
+      timeline: '4–6 Weeks',
+      badge: 'Rapid Launch',
+      popular: false,
+      description: 'End-to-end design system and full-stack platform architecture for high-growth launches.',
+      features: [
+        'Bespoke Dark-Luxury UI/UX & Design Tokens',
+        'Next.js / React High-Throughput Frontend',
+        'CMS & API Integration with Zero-Downtime Deploy',
+        '30 Days Post-Launch Architect Support'
+      ],
+      ctaText: 'Initiate Sprint'
+    },
+    {
+      id: 'tier-enterprise',
+      name: 'Autonomous AI & Platform',
+      price: '$50,000+',
+      period: 'custom scope',
+      timeline: '6–10 Weeks',
+      badge: 'Most Popular',
+      popular: true,
+      description: 'Full-scale autonomous AI pipelines, custom cloud infrastructure, and interactive 3D WebGL experiences.',
+      features: [
+        'Multi-Agent LLM Workflows & RAG Pipelines',
+        'Distributed PostgreSQL & Edge Cloud Architecture',
+        'Custom WebGL Shaders & Motion Choreography',
+        'Generative Engine Optimization (GEO) Setup'
+      ],
+      ctaText: 'Schedule Discovery'
+    },
+    {
+      id: 'tier-retainer',
+      name: 'Embedded Studio Bench',
+      price: '$18,000',
+      period: 'per month',
+      timeline: 'Ongoing Retainer',
+      badge: 'Dedicated SLA',
+      popular: false,
+      description: 'Continuous principal architect, AI systems, and design leadership embedded directly with your team.',
+      features: [
+        'Dedicated Principal Architect & Design Lead',
+        'Bi-Weekly Production Releases & Audits',
+        'Priority 4-Hour Enterprise SLA Response',
+        'Unlimited Iterative Roadmapping'
+      ],
+      ctaText: 'Reserve Bandwidth'
+    }
+  ]
+};
+
+export const paymentPolicy = {
+  title: 'Commercial & Payment Policy',
+  badge: 'Financial Governance',
+  subtitle: 'Transparent milestone billing, escrow structures, and enterprise invoicing standards.',
+  sections: [
+    {
+      num: '01',
+      title: 'Milestone-Based Sprint Billing',
+      content: 'Fixed-scope engagements are structured into verifiable milestones—typically 50% upon kickoff and architectural sign-off, and 50% upon staging verification prior to production cutover.'
+    },
+    {
+      num: '02',
+      title: 'Embedded Retainer Cycles',
+      content: 'Monthly studio retainers are invoiced on the 1st of each calendar month with net-7 terms, guaranteeing dedicated senior engineering and design capacity.'
+    }
+  ]
+};
+
+export const privacyPolicy = {
+  title: 'Privacy & Data Security Policy',
+  badge: 'SOC2 & Confidentiality',
+  subtitle: 'Strict data isolation, bilateral NDA protection, and zero third-party model training on client IP.',
+  sections: [
+    {
+      num: '01',
+      title: 'Intellectual Property & NDA',
+      content: 'All custom source code, design tokens, and proprietary model weights engineered during an engagement transfer 100% to the client upon milestone settlement under bilateral NDA.'
+    },
+    {
+      num: '02',
+      title: 'Data Isolation & Privacy',
+      content: 'Client inquiries, telemetry, and repository assets are isolated within encrypted infrastructure and are never sold, shared, or used to train public foundation models.'
+    }
+  ]
+};

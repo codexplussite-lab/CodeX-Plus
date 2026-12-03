@@ -9,7 +9,12 @@ import { useCms } from '../context/CmsContext.jsx';
 // Mobile / reduced motion: a plain swipeable row.
 export default function Projects() {
   const { content } = useCms();
-  const projects = content?.projects || defaultprojects; 
+  const rawProjects = content?.projects || defaultprojects;
+  const projects = Array.isArray(rawProjects)
+    ? rawProjects
+    : Array.isArray(rawProjects?.items)
+      ? rawProjects.items
+      : defaultprojects;
   const section = useRef(null);
   const track = useRef(null);
   const bar = useRef(null);
@@ -57,7 +62,7 @@ export default function Projects() {
           <p>Six pieces of work from the last two years. Keep scrolling.</p>
         </header>
         {projects.map((p, i) => (
-          <a className="project" href="#contact" key={p.title} data-cursor="View" aria-label={`${p.title}, ${p.type}, ${p.year}`}>
+          <a className="project" href="#contact" key={p.id || `${p.title}-${i}`} data-cursor="View" aria-label={`${p.title}, ${p.type || p.role || p.category}, ${p.year}`}>
             <div className="project__media">
               <div className="project__img">
                 {p.image ? (
@@ -70,7 +75,7 @@ export default function Projects() {
             </div>
             <div className="project__meta">
               <h3>{p.title}</h3>
-              <p>{p.type}</p>
+              <p>{p.type || p.role || p.category}</p>
             </div>
           </a>
         ))}

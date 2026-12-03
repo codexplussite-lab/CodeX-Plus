@@ -75,9 +75,12 @@ const scaleFor = (value, compact, decimals, places) => {
 };
 
 const splitNumber = (value, digits, size) => {
-  const fixed = (Math.abs(value) / size).toFixed(digits);
+  const safeVal = Number.isFinite(value) ? value : 0;
+  const safeDigits = Number.isFinite(digits) && digits >= 0 ? Math.min(20, Math.floor(digits)) : 0;
+  const safeSize = Number.isFinite(size) && size !== 0 ? size : 1;
+  const fixed = (Math.abs(safeVal) / safeSize).toFixed(safeDigits);
   const [int, frac = ''] = fixed.split('.');
-  return { negative: value < 0 && Number(fixed) !== 0, int, frac };
+  return { negative: safeVal < 0 && Number(fixed) !== 0, int, frac };
 };
 
 const group = (int, separator) => (separator ? int.replace(/\B(?=(\d{3})+(?!\d))/g, separator) : int);
@@ -150,8 +153,10 @@ export default function CountUp({
   const slotRefs = useRef([]);
   const filterRefs = useRef([]);
   const uid = useId().replace(/[^\w-]/g, '');
-  const startValue = direction === 'down' ? to : from;
-  const endValue = direction === 'down' ? from : to;
+  const safeTo = typeof to === 'number' && Number.isFinite(to) ? to : (Number.isFinite(Number(to)) ? Number(to) : 0);
+  const safeFrom = typeof from === 'number' && Number.isFinite(from) ? from : (Number.isFinite(Number(from)) ? Number(from) : 0);
+  const startValue = direction === 'down' ? safeTo : safeFrom;
+  const endValue = direction === 'down' ? safeFrom : safeTo;
   const valueRef = useRef(startValue);
   const startedRef = useRef(false);
   const runningRef = useRef(false);
@@ -159,7 +164,7 @@ export default function CountUp({
   const isInView = useInView(ref, { once: true, margin: '0px' });
   const active = trigger === 'load' || isInView;
   const compact = format === 'compact';
-  const places = decimals ?? Math.max(getDecimalPlaces(from), getDecimalPlaces(to));
+  const places = decimals ?? Math.max(getDecimalPlaces(safeFrom), getDecimalPlaces(safeTo));
 
   const formatValue = useCallback(
     latest => {

@@ -24,9 +24,178 @@ import {
   Phone,
   MapPin,
   Clock,
-  Check
+  Check,
+  Upload,
+  ArrowUp,
+  ArrowDown,
+  Eye,
+  EyeOff,
+  Image as ImageIcon,
+  Share2,
+  Type
 } from 'lucide-react';
-import { DEFAULT_CMS_DATA } from '../context/CmsContext';
+import { DEFAULT_CMS_DATA, normalizeHeroPills, parseStatMetric } from '../context/CmsContext';
+
+async function uploadMediaFile(file) {
+  if (!file) return null;
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Failed to read selected file'));
+    reader.readAsDataURL(file);
+  });
+
+  try {
+    const res = await fetch('/api/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dataUrl, filename: file.name }),
+    });
+    if (res.ok) {
+      const json = await res.json();
+      if (json?.success && json?.url) {
+        return json.url;
+      }
+    }
+  } catch {
+    // Fallback to inline data URL when running without backend
+  }
+  return dataUrl;
+}
+
+function MediaDropzone({ label, value, onChange, hint = 'PNG, JPG, or WebP (max 12MB)', aspect = '16/10', round = false, fallbackInitials = '' }) {
+  const [dragging, setDragging] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  const handleFile = async (file) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const url = await uploadMediaFile(file);
+      if (url) onChange(url);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      {label && <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">{label}</label>}
+      <div
+        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          const f = e.dataTransfer?.files?.[0];
+          if (f) handleFile(f);
+        }}
+        style={{
+          border: `1.5px dashed ${dragging ? '#e1dcc9' : 'rgba(225, 220, 201, 0.3)'}`,
+          background: dragging ? 'rgba(225, 220, 201, 0.08)' : '#0d0906',
+          borderRadius: '0.85rem',
+          padding: '0.75rem',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.9rem',
+          flexWrap: 'wrap',
+        }}
+      >
+        <div
+          style={{
+            width: round ? '64px' : '96px',
+            height: '64px',
+            borderRadius: round ? '9999px' : '0.65rem',
+            overflow: 'hidden',
+            background: '#1f150c',
+            border: '1px solid rgba(225, 220, 201, 0.25)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            aspectRatio: round ? '1/1' : aspect,
+          }}
+        >
+          {value ? (
+            <img
+              src={value}
+              alt="Preview"
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                borderRadius: round ? '9999px' : '0.55rem',
+              }}
+            />
+          ) : fallbackInitials ? (
+            <span style={{ color: '#e1dcc9', fontWeight: 700, fontSize: '1rem' }}>{fallbackInitials}</span>
+          ) : (
+            <ImageIcon className="w-5 h-5 text-[#e1dcc9]/50" />
+          )}
+        </div>
+
+        <div style={{ flex: 1, minWidth: '180px' }}>
+          <input
+            type="text"
+            placeholder="https://... or /assets/... or drop image here"
+            value={value || ''}
+            onChange={(e) => onChange(e.target.value)}
+            className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white text-xs"
+          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.45rem', flexWrap: 'wrap' }}>
+            <label
+              style={{
+                margin: 0,
+                cursor: 'pointer',
+                padding: '0.38rem 0.75rem',
+                borderRadius: '0.5rem',
+                background: '#e1dcc9',
+                color: '#0a0a0a',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+              }}
+            >
+              <Upload size={12} />
+              <span>{uploading ? 'Uploading...' : value ? 'Replace Image' : 'Upload Image'}</span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleFile(f);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            {value && (
+              <button
+                type="button"
+                onClick={() => onChange('')}
+                style={{
+                  padding: '0.38rem 0.65rem',
+                  borderRadius: '0.5rem',
+                  background: 'rgba(244, 63, 94, 0.15)',
+                  border: '1px solid rgba(244, 63, 94, 0.35)',
+                  color: '#fda4af',
+                  fontSize: '0.72rem',
+                  fontWeight: 600,
+                }}
+              >
+                <Trash2 size={12} />
+                <span>Remove</span>
+              </button>
+            )}
+            <span style={{ fontSize: '0.68rem', color: 'rgba(225, 220, 201, 0.55)' }}>{hint}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publishing, saveAlert, activeSection: controlledSection, onSectionChange }) {
   const [internalSection, setInternalSection] = useState('brand');
@@ -61,7 +230,12 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
   // Helper arrays
   const brand = cmsData?.brand || DEFAULT_CMS_DATA.brand;
   const hero = cmsData?.hero || DEFAULT_CMS_DATA.hero;
+  const heroPills = normalizeHeroPills(hero.pills, cmsData?.searches || DEFAULT_CMS_DATA.searches);
   const about = cmsData?.about || DEFAULT_CMS_DATA.about;
+  const aboutStats = (Array.isArray(about?.stats) && about.stats.length > 0 ? about.stats : DEFAULT_CMS_DATA.about.stats).map(
+    (s, idx) => parseStatMetric(s, DEFAULT_CMS_DATA.about.stats[idx] || { value: '0', to: 0, label: '' })
+  );
+  const primaryMarquee = cmsData?.primaryMarquee || DEFAULT_CMS_DATA.primaryMarquee;
   const rawServices = cmsData?.services || DEFAULT_CMS_DATA.services;
   const services = Array.isArray(rawServices) ? { items: rawServices } : { ...rawServices, items: Array.isArray(rawServices?.items) ? rawServices.items : DEFAULT_CMS_DATA.services };
   const rawTeam = cmsData?.team || DEFAULT_CMS_DATA.team;
@@ -73,22 +247,41 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
   const faqs = Array.isArray(rawFaqs) ? { items: rawFaqs } : { ...rawFaqs, items: Array.isArray(rawFaqs?.items) ? rawFaqs.items : DEFAULT_CMS_DATA.faqs };
   const rawTestimonials = cmsData?.testimonials || DEFAULT_CMS_DATA.testimonials;
   const testimonials = Array.isArray(rawTestimonials) ? { items: rawTestimonials } : { ...rawTestimonials, items: Array.isArray(rawTestimonials?.items) ? rawTestimonials.items : DEFAULT_CMS_DATA.testimonials };
+  const postsList = Array.isArray(cmsData?.posts) ? cmsData.posts : DEFAULT_CMS_DATA.posts;
+  const partnersList = Array.isArray(cmsData?.partners) ? cmsData.partners : DEFAULT_CMS_DATA.partners;
+  const socialsList = Array.isArray(brand?.socials) ? brand.socials : DEFAULT_CMS_DATA.brand.socials;
   const paymentPolicy = cmsData?.paymentPolicy || DEFAULT_CMS_DATA.paymentPolicy;
   const privacyPolicy = cmsData?.privacyPolicy || DEFAULT_CMS_DATA.privacyPolicy;
 
+  const updateServicesList = (newItems) => {
+    setCmsData(prev => ({
+      ...prev,
+      services: newItems,
+    }));
+  };
+
+  const updateTestimonialsList = (newItems) => {
+    setCmsData(prev => ({
+      ...prev,
+      testimonials: newItems,
+    }));
+  };
+
   const sectionsMenu = [
+    { id: 'hero', name: 'Hero Section', icon: Sparkles, count: `${heroPills.length} Pills` },
+    { id: 'about', name: 'Key Metrics & About', icon: Building, count: `${aboutStats.length} Stats` },
+    { id: 'marquee', name: 'Primary Marquee Slider', icon: Type, count: '2 Rows' },
+    { id: 'services', name: 'Capabilities & Services', icon: Cpu, count: `${services?.items?.length || 5} Services` },
+    { id: 'testimonials', name: 'Client Reviews', icon: MessageSquareQuote, count: `${testimonials?.items?.length || 5} Reviews` },
+    { id: 'journal', name: 'Journal & Posts', icon: Layers, count: `${postsList.length} Posts` },
+    { id: 'footer', name: 'Footer Marquee & Socials', icon: Share2, count: `${socialsList.length} Socials` },
+    { id: 'projects', name: 'Flagship Deployments', icon: FolderGit2, count: `${projects?.items?.length || 6} Projects` },
+    { id: 'pricing', name: 'Investment Sprints', icon: DollarSign, count: `${pricing?.tiers?.length || 3} Tiers` },
+    { id: 'team', name: 'Team Members', icon: Users, count: `${team?.members?.length || 8} Members` },
+    { id: 'faqs', name: 'Technical FAQs', icon: HelpCircle, count: `${faqs?.items?.length || 5} FAQs` },
     { id: 'brand', name: 'Global Brand & Hubs', icon: Globe, count: '9 Fields' },
     { id: 'settings', name: 'Site Settings & SEO', icon: Building, count: '7 Settings' },
-    { id: 'hero', name: 'Hero Main Section', icon: Sparkles, count: '8 Fields' },
-    { id: 'about', name: 'About & Philosophy', icon: Building, count: `${about?.stats?.length || 4} Stats` },
-    { id: 'services', name: 'Capabilities & Services', icon: Cpu, count: `${services?.items?.length || 5} Services` },
-    { id: 'team', name: 'Team Members', icon: Users, count: `${team?.members?.length || 8} Members` },
-    { id: 'pricing', name: 'Investment Sprints', icon: DollarSign, count: `${pricing?.tiers?.length || 3} Tiers` },
-    { id: 'projects', name: 'Flagship Deployments', icon: FolderGit2, count: `${projects?.items?.length || 4} Projects` },
-    { id: 'faqs', name: 'Technical FAQs', icon: HelpCircle, count: `${faqs?.items?.length || 5} FAQs` },
-    { id: 'testimonials', name: 'Client Feedback', icon: MessageSquareQuote, count: `${testimonials?.items?.length || 3} Reviews` },
-    { id: 'journal', name: 'Journal & Posts', icon: Layers, count: `${Array.isArray(cmsData?.posts) ? cmsData.posts.length : 0} Posts` },
-    { id: 'navigation', name: 'Nav, Searches & Marquee', icon: Globe, count: `${Array.isArray(cmsData?.nav) ? cmsData.nav.length : 0} Links` },
+    { id: 'navigation', name: 'Navigation Links', icon: Globe, count: `${Array.isArray(cmsData?.nav) ? cmsData.nav.length : 0} Links` },
     { id: 'policies', name: 'Compliance & Policies', icon: ShieldAlert, count: '2 Legal Docs' },
     { id: 'raw', name: 'Raw JSON Editor', icon: CodeXml, count: 'Full CMS' },
   ];
@@ -367,8 +560,8 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
         <div className="bg-[#1f150c]/95 border border-[#e1dcc9]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
           <div className="flex items-center justify-between pb-4 border-b border-[#e1dcc9]/15">
             <div>
-              <h3 className="text-lg font-bold text-white font-sans">Homepage Hero Section</h3>
-              <p className="text-[#e1dcc9]/70 text-xs">Primary headline typography, narrative paragraph, CTA buttons, and ambient pill.</p>
+              <h3 className="text-lg font-bold text-white font-sans">Hero Section CMS Editor</h3>
+              <p className="text-[#e1dcc9]/70 text-xs">Dynamically control the location tagline, main hero headline, subtitle, pill tags, and availability CTA badge.</p>
             </div>
             <button
               type="button"
@@ -379,81 +572,171 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
             </button>
           </div>
 
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[#e1dcc9] uppercase mb-2">Location Tagline (Top Badge)</label>
+              <input
+                type="text"
+                placeholder="CODEX+ • Karachi, Sindh, Pakistan"
+                value={hero.locationTagline ?? `${brand.name || 'CODEXX PLUS'} • ${brand.city || ''}`}
+                onChange={(e) => updateSectionField('hero', 'locationTagline', e.target.value)}
+                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[#e1dcc9] uppercase mb-2">Search Pills Label</label>
+              <input
+                type="text"
+                placeholder="People also search for"
+                value={hero.searchLabel ?? 'People also search for'}
+                onChange={(e) => updateSectionField('hero', 'searchLabel', e.target.value)}
+                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
+              />
+            </div>
+          </div>
+
           <div>
-            <label className="block text-[#e1dcc9] uppercase mb-2">Top Glowing Badge</label>
+            <label className="block text-[#e1dcc9] uppercase mb-2">Main Hero Headline</label>
             <input
               type="text"
-              value={hero.badge || ''}
-              onChange={(e) => updateSectionField('hero', 'badge', e.target.value)}
-              className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
+              placeholder="Engineering Software, AI & Hardware for Modern Brands"
+              value={
+                hero.headline !== undefined
+                  ? hero.headline
+                  : [hero.titleLine1, hero.titleHighlight, hero.titleLine2].filter(Boolean).join(' ')
+              }
+              onChange={(e) => updateSectionField('hero', 'headline', e.target.value)}
+              className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white font-bold focus:border-[#e1dcc9] outline-none"
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Title Line 1 (White)</label>
-              <input
-                type="text"
-                value={hero.titleLine1 || ''}
-                onChange={(e) => updateSectionField('hero', 'titleLine1', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Title Highlight (Violet Gradient)</label>
-              <input
-                type="text"
-                value={hero.titleHighlight || ''}
-                onChange={(e) => updateSectionField('hero', 'titleHighlight', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-[#e1dcc9] font-bold focus:border-[#e1dcc9] outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Title Line 2 (White)</label>
-              <input
-                type="text"
-                value={hero.titleLine2 || ''}
-                onChange={(e) => updateSectionField('hero', 'titleLine2', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
-              />
-            </div>
-          </div>
-
           <div>
-            <label className="block text-[#e1dcc9] uppercase mb-2">Hero Narrative Description</label>
+            <label className="block text-[#e1dcc9] uppercase mb-2">Optional Hero Subtitle / Narrative</label>
             <textarea
-              rows={3}
-              value={hero.description || ''}
-              onChange={(e) => updateSectionField('hero', 'description', e.target.value)}
+              rows={2}
+              placeholder="Optional supporting copy rendered beneath the main hero headline..."
+              value={hero.subtitle ?? hero.description ?? ''}
+              onChange={(e) => {
+                updateSectionField('hero', 'subtitle', e.target.value);
+                updateSectionField('hero', 'description', e.target.value);
+              }}
               className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none resize-none leading-relaxed"
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Dynamic Pill Tags Manager */}
+          <div className="p-4 rounded-2xl bg-[#140a28] border border-[#e1dcc9]/20 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h4 className="text-white font-bold text-sm">Dynamic Pill Tags ("{hero.searchLabel || 'People also search for'}")</h4>
+                <p className="text-[11px] text-[#e1dcc9]/65">Add, edit, reorder, or delete pill tags and their target anchor/URL.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const nextPills = [...heroPills, { label: 'New Capability', href: '#services' }];
+                  updateSectionField('hero', 'pills', nextPills);
+                  setCmsData(prev => ({ ...prev, searches: nextPills.map(p => p.label) }));
+                }}
+                className="px-3 py-1.5 rounded-xl bg-[#e1dcc9] text-[#0a0a0a] font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Pill Tag</span>
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {heroPills.map((pill, pIdx) => (
+                <div key={pIdx} className="flex items-center gap-2 bg-[#1f150c] p-2.5 rounded-xl border border-[#e1dcc9]/20">
+                  <span className="text-[11px] text-[#e1dcc9]/70 px-1.5">#{pIdx + 1}</span>
+                  <input
+                    type="text"
+                    placeholder="Tag Label (e.g. Autonomous AI)"
+                    value={pill.label || ''}
+                    onChange={(e) => {
+                      const nextPills = [...heroPills];
+                      nextPills[pIdx] = { ...nextPills[pIdx], label: e.target.value };
+                      updateSectionField('hero', 'pills', nextPills);
+                      setCmsData(prev => ({ ...prev, searches: nextPills.map(p => p.label).filter(Boolean) }));
+                    }}
+                    className="flex-1 bg-[#000000] border border-[#e1dcc9]/25 rounded-lg px-3 py-1.5 text-white"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Target URL / Anchor (#services)"
+                    value={pill.href || ''}
+                    onChange={(e) => {
+                      const nextPills = [...heroPills];
+                      nextPills[pIdx] = { ...nextPills[pIdx], href: e.target.value };
+                      updateSectionField('hero', 'pills', nextPills);
+                    }}
+                    className="flex-1 bg-[#000000] border border-[#e1dcc9]/25 rounded-lg px-3 py-1.5 text-[#e1dcc9]"
+                  />
+                  <button
+                    type="button"
+                    disabled={pIdx === 0}
+                    onClick={() => {
+                      if (pIdx === 0) return;
+                      const nextPills = [...heroPills];
+                      [nextPills[pIdx - 1], nextPills[pIdx]] = [nextPills[pIdx], nextPills[pIdx - 1]];
+                      updateSectionField('hero', 'pills', nextPills);
+                      setCmsData(prev => ({ ...prev, searches: nextPills.map(p => p.label).filter(Boolean) }));
+                    }}
+                    title="Move Up"
+                    className="p-1.5 rounded-lg disabled:opacity-30 cursor-pointer"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pIdx === heroPills.length - 1}
+                    onClick={() => {
+                      if (pIdx === heroPills.length - 1) return;
+                      const nextPills = [...heroPills];
+                      [nextPills[pIdx + 1], nextPills[pIdx]] = [nextPills[pIdx], nextPills[pIdx + 1]];
+                      updateSectionField('hero', 'pills', nextPills);
+                      setCmsData(prev => ({ ...prev, searches: nextPills.map(p => p.label).filter(Boolean) }));
+                    }}
+                    title="Move Down"
+                    className="p-1.5 rounded-lg disabled:opacity-30 cursor-pointer"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextPills = heroPills.filter((_, idx) => idx !== pIdx);
+                      updateSectionField('hero', 'pills', nextPills);
+                      setCmsData(prev => ({ ...prev, searches: nextPills.map(p => p.label).filter(Boolean) }));
+                    }}
+                    title="Delete Pill"
+                    className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/20 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Primary CTA Button</label>
+              <label className="block text-[#e1dcc9] uppercase mb-2">CTA Availability Circular Badge Text</label>
               <input
                 type="text"
-                value={hero.ctaPrimary || ''}
-                onChange={(e) => updateSectionField('hero', 'ctaPrimary', e.target.value)}
+                placeholder="Available for new projects • "
+                value={hero.availabilityText ?? 'Available for new projects • '}
+                onChange={(e) => updateSectionField('hero', 'availabilityText', e.target.value)}
                 className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Secondary CTA Button</label>
+              <label className="block text-[#e1dcc9] uppercase mb-2">CTA Availability Badge Link / Anchor</label>
               <input
                 type="text"
-                value={hero.ctaSecondary || ''}
-                onChange={(e) => updateSectionField('hero', 'ctaSecondary', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Bottom Footer Pill Text</label>
-              <input
-                type="text"
-                value={hero.footerPill || ''}
-                onChange={(e) => updateSectionField('hero', 'footerPill', e.target.value)}
+                placeholder="#contact"
+                value={hero.availabilityHref ?? '#contact'}
+                onChange={(e) => updateSectionField('hero', 'availabilityHref', e.target.value)}
                 className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
               />
             </div>
@@ -461,13 +744,13 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
         </div>
       )}
 
-      {/* ================= 3. ABOUT & PHILOSOPHY ================= */}
+      {/* ================= 3. ABOUT & KEY METRICS ================= */}
       {activeSection === 'about' && (
         <div className="bg-[#1f150c]/95 border border-[#e1dcc9]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
           <div className="flex items-center justify-between pb-4 border-b border-[#e1dcc9]/15">
             <div>
-              <h3 className="text-lg font-bold text-white font-sans">Studio Philosophy, Founder Manifesto & Stats</h3>
-              <p className="text-[#e1dcc9]/70 text-xs">Executive manifesto quote, partner attribution, numerical statistics, and three architectural pillars.</p>
+              <h3 className="text-lg font-bold text-white font-sans">Key Metrics / Stats & Studio Philosophy</h3>
+              <p className="text-[#e1dcc9]/70 text-xs">Edit animated counter stats (supports +, %, /5, decimals) alongside founder statement, story, and goal.</p>
             </div>
             <button
               type="button"
@@ -478,85 +761,59 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Section Badge</label>
-              <input
-                type="text"
-                value={about.sectionBadge || ''}
-                onChange={(e) => updateSectionField('about', 'sectionBadge', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
-              />
+          {/* Key Metrics / Stats Manager */}
+          <div className="p-4 rounded-2xl bg-[#140a28] border border-[#e1dcc9]/20 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h4 className="text-white font-bold text-sm">Key Metrics / Stats ({aboutStats.length} Blocks)</h4>
+                <p className="text-[11px] text-[#e1dcc9]/65">Enter values like 50+, 99.9%, 25+, or 4.9/5 — prefixes, decimals, and suffixes are parsed safely without NaN.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const nextStats = [
+                    ...aboutStats,
+                    parseStatMetric({ value: '100+', label: 'New Studio Metric' }),
+                  ];
+                  updateSectionField('about', 'stats', nextStats);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-[#e1dcc9] text-[#0a0a0a] font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Stat Block</span>
+              </button>
             </div>
-            <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Founder Name</label>
-              <input
-                type="text"
-                value={about.founderName || ''}
-                onChange={(e) => updateSectionField('about', 'founderName', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
-              />
-            </div>
-          </div>
 
-          <div>
-            <label className="block text-[#e1dcc9] uppercase mb-2">Founder Executive Manifesto Quote</label>
-            <textarea
-              rows={3}
-              value={about.quote || ''}
-              onChange={(e) => updateSectionField('about', 'quote', e.target.value)}
-              className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none resize-none leading-relaxed"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Founder Role Title</label>
-              <input
-                type="text"
-                value={about.founderRole || ''}
-                onChange={(e) => updateSectionField('about', 'founderRole', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Founder Experience Badge</label>
-              <input
-                type="text"
-                value={about.founderExp || ''}
-                onChange={(e) => updateSectionField('about', 'founderExp', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Founder Image URL / Path</label>
-              <input
-                type="text"
-                value={about.founderImage || ''}
-                onChange={(e) => updateSectionField('about', 'founderImage', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
-              />
-            </div>
-          </div>
-
-          {/* 4 Stats Grid */}
-          <div className="pt-4 border-t border-[#e1dcc9]/15">
-            <h4 className="text-white font-bold text-sm mb-3">Numerical Proof Metrics (4 Stats)</h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-              {(about.stats || []).map((st, idx) => (
-                <div key={idx} className="p-3.5 rounded-2xl bg-[#140a28] border border-[#e1dcc9]/20 space-y-2">
-                  <span className="text-[10px] text-[#e1dcc9] uppercase">Metric #{idx + 1}</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {aboutStats.map((st, idx) => (
+                <div key={idx} className="p-3.5 rounded-2xl bg-[#1f150c] border border-[#e1dcc9]/20 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] text-[#e1dcc9] uppercase font-bold">Stat #{idx + 1}</span>
+                    {aboutStats.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextStats = aboutStats.filter((_, i) => i !== idx);
+                          updateSectionField('about', 'stats', nextStats);
+                        }}
+                        className="p-1 rounded text-rose-400 hover:bg-rose-500/20 cursor-pointer"
+                        title="Remove Stat"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                   <div>
-                    <label className="text-[10px] text-[#e1dcc9]/70 block mb-1">Value (e.g. 99.98%)</label>
+                    <label className="text-[10px] text-[#e1dcc9]/70 block mb-1">Value (e.g. 50+, 99.9%, 4.9/5)</label>
                     <input
                       type="text"
-                      value={st.value || ''}
+                      value={st.value ?? ''}
                       onChange={(e) => {
-                        const newStats = [...(about.stats || [])];
-                        newStats[idx] = { ...newStats[idx], value: e.target.value };
-                        updateSectionField('about', 'stats', newStats);
+                        const nextStats = [...aboutStats];
+                        nextStats[idx] = parseStatMetric({ ...nextStats[idx], value: e.target.value, prefix: undefined, suffix: undefined, decimals: undefined });
+                        updateSectionField('about', 'stats', nextStats);
                       }}
-                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white font-bold text-sm"
+                      className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white font-bold text-sm"
                     />
                   </div>
                   <div>
@@ -565,11 +822,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       type="text"
                       value={st.label || ''}
                       onChange={(e) => {
-                        const newStats = [...(about.stats || [])];
-                        newStats[idx] = { ...newStats[idx], label: e.target.value };
-                        updateSectionField('about', 'stats', newStats);
+                        const nextStats = [...aboutStats];
+                        nextStats[idx] = { ...nextStats[idx], label: e.target.value };
+                        updateSectionField('about', 'stats', nextStats);
                       }}
-                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white text-xs"
+                      className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white text-xs"
                     />
                   </div>
                 </div>
@@ -577,57 +834,214 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
             </div>
           </div>
 
-          {/* Pillars List */}
-          <div className="pt-4 border-t border-[#e1dcc9]/15 space-y-4">
-            <h4 className="text-white font-bold text-sm">3 Core Studio Pillars</h4>
-            {(about.pillars || []).map((pillar, pIdx) => (
-              <div key={pIdx} className="p-4 rounded-2xl bg-[#140a28] border border-[#e1dcc9]/20 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono font-bold text-[#e1dcc9]">Pillar {pillar.num || `0${pIdx + 1}`}</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Title</label>
-                    <input
-                      type="text"
-                      value={pillar.title || ''}
-                      onChange={(e) => {
-                        const newPillars = [...(about.pillars || [])];
-                        newPillars[pIdx] = { ...newPillars[pIdx], title: e.target.value };
-                        updateSectionField('about', 'pillars', newPillars);
-                      }}
-                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white font-bold"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Subtitle</label>
-                    <input
-                      type="text"
-                      value={pillar.subtitle || ''}
-                      onChange={(e) => {
-                        const newPillars = [...(about.pillars || [])];
-                        newPillars[pIdx] = { ...newPillars[pIdx], subtitle: e.target.value };
-                        updateSectionField('about', 'pillars', newPillars);
-                      }}
-                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white"
-                    />
-                  </div>
-                </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-[#e1dcc9] uppercase mb-2">Section Heading Label</label>
+              <input
+                type="text"
+                value={about.sectionBadge || 'Who we are'}
+                onChange={(e) => updateSectionField('about', 'sectionBadge', e.target.value)}
+                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[#e1dcc9] uppercase mb-2">Founder Name</label>
+              <input
+                type="text"
+                value={about.founder?.name || about.founderName || ''}
+                onChange={(e) => {
+                  updateSectionField('about', 'founderName', e.target.value);
+                  updateSectionField('about', 'founder', { ...(about.founder || {}), name: e.target.value });
+                }}
+                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[#e1dcc9] uppercase mb-2">Founder Role Title</label>
+              <input
+                type="text"
+                value={about.founder?.role || about.founderRole || ''}
+                onChange={(e) => {
+                  updateSectionField('about', 'founderRole', e.target.value);
+                  updateSectionField('about', 'founder', { ...(about.founder || {}), role: e.target.value });
+                }}
+                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[#e1dcc9] uppercase mb-2">Executive Statement (Scroll-Reveal Text)</label>
+            <textarea
+              rows={3}
+              value={about.statement || about.quote || ''}
+              onChange={(e) => {
+                updateSectionField('about', 'statement', e.target.value);
+                updateSectionField('about', 'quote', e.target.value);
+              }}
+              className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none resize-none leading-relaxed"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[#e1dcc9] uppercase mb-2">Our Story Card</label>
+              <textarea
+                rows={3}
+                value={about.story || ''}
+                onChange={(e) => updateSectionField('about', 'story', e.target.value)}
+                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none resize-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[#e1dcc9] uppercase mb-2">Our Goal Card</label>
+              <textarea
+                rows={3}
+                value={about.goal || ''}
+                onChange={(e) => updateSectionField('about', 'goal', e.target.value)}
+                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none resize-none"
+              />
+            </div>
+          </div>
+
+          <MediaDropzone
+            label="Founder Portrait Avatar"
+            round
+            value={about.founder?.avatar || about.founderImage || ''}
+            onChange={(url) => {
+              updateSectionField('about', 'founderImage', url);
+              updateSectionField('about', 'founder', { ...(about.founder || {}), avatar: url });
+            }}
+          />
+        </div>
+      )}
+
+      {/* ================= 3B. PRIMARY MARQUEE SLIDER (POST-STATS) ================= */}
+      {activeSection === 'marquee' && (
+        <div className="bg-[#1f150c]/95 border border-[#e1dcc9]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-[#e1dcc9]/15">
+            <div>
+              <h3 className="text-lg font-bold text-white font-sans">Primary Marquee Ticker Slider (Post-Stats)</h3>
+              <p className="text-[#e1dcc9]/70 text-xs">Control Row 1 (solid luxury typography), Row 2 (outlined/stroke typography), and scroll velocity.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleResetSection('primaryMarquee')}
+              className="px-3 py-1.5 rounded-lg bg-[#e1dcc9]/10 hover:bg-[#e1dcc9]/20 text-[#e1dcc9] text-[11px] border border-[#e1dcc9]/20 cursor-pointer"
+            >
+              Reset Marquee Defaults
+            </button>
+          </div>
+
+          {/* Speed Control */}
+          <div className="p-4 rounded-2xl bg-[#140a28] border border-[#e1dcc9]/20 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="text-white font-bold text-sm block">Marquee Scroll Velocity: {primaryMarquee.speed || 60} px/s</span>
+              <span className="text-[11px] text-[#e1dcc9]/65">Adjust base continuous scroll speed (20 = slow editorial, 60 = standard, 120 = kinetic).</span>
+            </div>
+            <input
+              type="range"
+              min={15}
+              max={160}
+              step={5}
+              value={primaryMarquee.speed || 60}
+              onChange={(e) => updateSectionField('primaryMarquee', 'speed', Number(e.target.value))}
+              style={{ width: '220px', accentColor: '#e1dcc9' }}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Row 1 Solid */}
+            <div className="p-4 rounded-2xl bg-[#140a28] border border-[#e1dcc9]/20 space-y-3">
+              <div className="flex items-center justify-between">
                 <div>
-                  <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Description</label>
-                  <textarea
-                    rows={2}
-                    value={pillar.desc || ''}
-                    onChange={(e) => {
-                      const newPillars = [...(about.pillars || [])];
-                      newPillars[pIdx] = { ...newPillars[pIdx], desc: e.target.value };
-                      updateSectionField('about', 'pillars', newPillars);
-                    }}
-                    className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white resize-none"
-                  />
+                  <h4 className="text-white font-bold text-sm">Row 1 Phrases (Solid Typography)</h4>
+                  <p className="text-[11px] text-[#e1dcc9]/65">Joined seamlessly with " — "</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextRow = [...(primaryMarquee.row1 || []), 'New Solid Phrase'];
+                    updateSectionField('primaryMarquee', 'row1', nextRow);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#e1dcc9] text-[#0a0a0a] font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Phrase
+                </button>
               </div>
-            ))}
+              <div className="space-y-2">
+                {(primaryMarquee.row1 || []).map((phrase, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={phrase}
+                      onChange={(e) => {
+                        const nextRow = [...(primaryMarquee.row1 || [])];
+                        nextRow[idx] = e.target.value;
+                        updateSectionField('primaryMarquee', 'row1', nextRow);
+                      }}
+                      className="flex-1 bg-[#000000] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextRow = (primaryMarquee.row1 || []).filter((_, i) => i !== idx);
+                        updateSectionField('primaryMarquee', 'row1', nextRow);
+                      }}
+                      className="p-2 rounded-lg text-rose-400 hover:bg-rose-500/20 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Row 2 Outlined */}
+            <div className="p-4 rounded-2xl bg-[#140a28] border border-[#e1dcc9]/20 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="text-white font-bold text-sm">Row 2 Phrases (Outlined / Stroke)</h4>
+                  <p className="text-[11px] text-[#e1dcc9]/65">Rendered in hollow stroke typography</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextRow = [...(primaryMarquee.row2 || []), 'New Outlined Phrase'];
+                    updateSectionField('primaryMarquee', 'row2', nextRow);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#e1dcc9] text-[#0a0a0a] font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Phrase
+                </button>
+              </div>
+              <div className="space-y-2">
+                {(primaryMarquee.row2 || []).map((phrase, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={phrase}
+                      onChange={(e) => {
+                        const nextRow = [...(primaryMarquee.row2 || [])];
+                        nextRow[idx] = e.target.value;
+                        updateSectionField('primaryMarquee', 'row2', nextRow);
+                      }}
+                      className="flex-1 bg-[#000000] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextRow = (primaryMarquee.row2 || []).filter((_, i) => i !== idx);
+                        updateSectionField('primaryMarquee', 'row2', nextRow);
+                      }}
+                      className="p-2 rounded-lg text-rose-400 hover:bg-rose-500/20 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -637,8 +1051,8 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
         <div className="bg-[#1f150c]/95 border border-[#e1dcc9]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
           <div className="flex items-center justify-between pb-4 border-b border-[#e1dcc9]/15">
             <div>
-              <h3 className="text-lg font-bold text-white font-sans">Studio Capabilities & Disciplines</h3>
-              <p className="text-[#e1dcc9]/70 text-xs">Manage all core capabilities: Development, Graphics Design, Video, Social, and SEO/GEO.</p>
+              <h3 className="text-lg font-bold text-white font-sans">Our Services — Dynamic Accordion & Artwork Manager</h3>
+              <p className="text-[#e1dcc9]/70 text-xs">Upload custom right-side preview artwork (PNG, JPG, WebP) for each discipline (01 Development to 05 SEO/GEO).</p>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -647,20 +1061,19 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   const newItems = [...(services.items || [])];
                   newItems.push({
                     id: `service-${Date.now()}`,
-                    num: `0${newItems.length + 1}`,
+                    num: String(newItems.length + 1).padStart(2, '0'),
                     title: 'New Studio Capability',
-                    tag: 'Enterprise Architecture',
-                    badge: 'Bespoke Discipline',
+                    body: 'High-throughput enterprise platform built with zero layout shifts and deterministic responses.',
                     desc: 'High-throughput enterprise platform built with zero layout shifts and deterministic responses.',
                     tags: ['TypeScript', 'Edge Workers', 'SOC2 Isolation'],
                     image: '/assets/p3-img-2.webp'
                   });
-                  updateSectionField('services', 'items', newItems);
+                  updateServicesList(newItems);
                 }}
                 className="px-3.5 py-1.5 rounded-xl bg-[#e1dcc9]/20 hover:bg-[#e1dcc9]/30 text-[#e1dcc9] hover:text-white border border-[#e1dcc9]/30 flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add Discipline</span>
+                <span>Add Service</span>
               </button>
               <button
                 type="button"
@@ -672,53 +1085,23 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Section Badge</label>
-              <input
-                type="text"
-                value={services.sectionBadge || ''}
-                onChange={(e) => updateSectionField('services', 'sectionBadge', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-2.5 text-white outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Section Title</label>
-              <input
-                type="text"
-                value={services.title || ''}
-                onChange={(e) => updateSectionField('services', 'title', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-2.5 text-white outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Section Subtitle</label>
-              <input
-                type="text"
-                value={services.subtitle || ''}
-                onChange={(e) => updateSectionField('services', 'subtitle', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-2.5 text-white outline-none"
-              />
-            </div>
-          </div>
-
           {/* List of Services */}
-          <div className="space-y-4 pt-4 border-t border-[#e1dcc9]/15">
+          <div className="space-y-4">
             {(services.items || []).map((srv, sIdx) => (
               <div key={srv.id || sIdx} className="p-5 rounded-2xl bg-[#140a28] border border-[#e1dcc9]/20 space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <span className="w-8 h-8 rounded-lg bg-[#e1dcc9]/15 text-[#e1dcc9] flex items-center justify-center font-bold">
-                      {srv.num || `0${sIdx + 1}`}
+                      {srv.num || String(sIdx + 1).padStart(2, '0')}
                     </span>
-                    <span className="text-white font-bold text-sm">{srv.title || 'Untitled Discipline'}</span>
+                    <span className="text-white font-bold text-sm">{srv.title || 'Untitled Service'}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
-                      if (!window.confirm(`Delete discipline "${srv.title}"?`)) return;
+                      if (!window.confirm(`Delete service "${srv.title}"?`)) return;
                       const newItems = services.items.filter((_, idx) => idx !== sIdx);
-                      updateSectionField('services', 'items', newItems);
+                      updateServicesList(newItems);
                     }}
                     className="p-1.5 rounded-lg text-rose-400 hover:text-white hover:bg-rose-500/20 cursor-pointer"
                   >
@@ -726,72 +1109,16 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Discipline Name</label>
+                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Service Title</label>
                     <input
                       type="text"
                       value={srv.title || ''}
                       onChange={(e) => {
                         const newItems = [...services.items];
                         newItems[sIdx] = { ...newItems[sIdx], title: e.target.value };
-                        updateSectionField('services', 'items', newItems);
-                      }}
-                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Tagline / Category</label>
-                    <input
-                      type="text"
-                      value={srv.tag || ''}
-                      onChange={(e) => {
-                        const newItems = [...services.items];
-                        newItems[sIdx] = { ...newItems[sIdx], tag: e.target.value };
-                        updateSectionField('services', 'items', newItems);
-                      }}
-                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Badge Text</label>
-                    <input
-                      type="text"
-                      value={srv.badge || ''}
-                      onChange={(e) => {
-                        const newItems = [...services.items];
-                        newItems[sIdx] = { ...newItems[sIdx], badge: e.target.value };
-                        updateSectionField('services', 'items', newItems);
-                      }}
-                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-[#e1dcc9]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Description</label>
-                  <textarea
-                    rows={2}
-                    value={srv.desc || ''}
-                    onChange={(e) => {
-                      const newItems = [...services.items];
-                      newItems[sIdx] = { ...newItems[sIdx], desc: e.target.value };
-                      updateSectionField('services', 'items', newItems);
-                    }}
-                    className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white resize-none"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Preview Image Path</label>
-                    <input
-                      type="text"
-                      value={srv.image || ''}
-                      onChange={(e) => {
-                        const newItems = [...services.items];
-                        newItems[sIdx] = { ...newItems[sIdx], image: e.target.value };
-                        updateSectionField('services', 'items', newItems);
+                        updateServicesList(newItems);
                       }}
                       className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white"
                     />
@@ -804,12 +1131,37 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       onChange={(e) => {
                         const newItems = [...services.items];
                         newItems[sIdx] = { ...newItems[sIdx], tags: e.target.value.split(',').map(s => s.trim()) };
-                        updateSectionField('services', 'items', newItems);
+                        updateServicesList(newItems);
                       }}
                       className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white"
                     />
                   </div>
                 </div>
+
+                <div>
+                  <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Service Description</label>
+                  <textarea
+                    rows={2}
+                    value={srv.body ?? srv.desc ?? ''}
+                    onChange={(e) => {
+                      const newItems = [...services.items];
+                      newItems[sIdx] = { ...newItems[sIdx], body: e.target.value, desc: e.target.value };
+                      updateServicesList(newItems);
+                    }}
+                    className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white resize-none"
+                  />
+                </div>
+
+                <MediaDropzone
+                  label="Service Preview Artwork (Crossfades on Accordion Hover/Click)"
+                  value={srv.image || ''}
+                  aspect="4/5"
+                  onChange={(url) => {
+                    const newItems = [...services.items];
+                    newItems[sIdx] = { ...newItems[sIdx], image: url };
+                    updateServicesList(newItems);
+                  }}
+                />
               </div>
             ))}
           </div>
@@ -1481,8 +1833,8 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
         <div className="bg-[#1f150c]/95 border border-[#e1dcc9]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
           <div className="flex items-center justify-between pb-4 border-b border-[#e1dcc9]/15">
             <div>
-              <h3 className="text-lg font-bold text-white font-sans">Institutional Validation & Reviews</h3>
-              <p className="text-[#e1dcc9]/70 text-xs">Manage client executive statements, verified metric badges, and company affiliations.</p>
+              <h3 className="text-lg font-bold text-white font-sans">Client Reviews & Reviewer Profile Photo Manager</h3>
+              <p className="text-[#e1dcc9]/70 text-xs">Upload circular reviewer profile photos ("Trusted by founders" badge) with automatic initials fallback when removed.</p>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -1491,14 +1843,12 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   const newItems = [...(testimonials.items || [])];
                   newItems.push({
                     id: `test-${Date.now()}`,
-                    name: 'Julian Mercer',
-                    role: 'Chief Technology Officer',
-                    company: 'Enterprise AI Labs (San Francisco)',
-                    quote: 'CODEXX PLUS delivered unmatched architectural execution. Our platform response times plummeted while conversion surged.',
-                    avatar: '/assets/t3-img-1.webp',
-                    metric: '+65% Conversion'
+                    name: 'Nadia Karim',
+                    role: 'CEO at Zainab Bees',
+                    quote: 'CODEX+ delivered unmatched architectural execution. Our platform response times plummeted while conversion surged.',
+                    avatar: '',
                   });
-                  updateSectionField('testimonials', 'items', newItems);
+                  updateTestimonialsList(newItems);
                 }}
                 className="px-3.5 py-1.5 rounded-xl bg-[#e1dcc9]/20 hover:bg-[#e1dcc9]/30 text-[#e1dcc9] hover:text-white border border-[#e1dcc9]/30 flex items-center gap-1.5 cursor-pointer"
               >
@@ -1516,80 +1866,92 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
           </div>
 
           <div className="space-y-4">
-            {(testimonials.items || []).map((t, tIdx) => (
-              <div key={t.id || tIdx} className="p-4 rounded-2xl bg-[#140a28] border border-[#e1dcc9]/20 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-white font-bold text-sm">{t.name || 'Client Name'}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!window.confirm(`Delete review from "${t.name}"?`)) return;
-                      const newItems = testimonials.items.filter((_, idx) => idx !== tIdx);
-                      updateSectionField('testimonials', 'items', newItems);
-                    }}
-                    className="p-1.5 rounded-lg text-rose-400 hover:text-white hover:bg-rose-500/20 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
+            {(testimonials.items || []).map((t, tIdx) => {
+              const initials = String(t.name || 'CX')
+                .trim()
+                .split(/\s+/)
+                .filter(Boolean)
+                .map((w) => w[0])
+                .slice(0, 2)
+                .join('')
+                .toUpperCase();
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Executive Name</label>
-                    <input
-                      type="text"
-                      value={t.name || ''}
-                      onChange={(e) => {
-                        const newItems = [...testimonials.items];
-                        newItems[tIdx] = { ...newItems[tIdx], name: e.target.value };
-                        updateSectionField('testimonials', 'items', newItems);
+              return (
+                <div key={t.id || tIdx} className="p-4 rounded-2xl bg-[#140a28] border border-[#e1dcc9]/20 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-white font-bold text-sm">
+                      #{tIdx + 1} — {t.name || 'Client Name'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!window.confirm(`Delete review from "${t.name}"?`)) return;
+                        const newItems = testimonials.items.filter((_, idx) => idx !== tIdx);
+                        updateTestimonialsList(newItems);
                       }}
-                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white"
-                    />
+                      className="p-1.5 rounded-lg text-rose-400 hover:text-white hover:bg-rose-500/20 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
-                  <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Title & Role</label>
-                    <input
-                      type="text"
-                      value={t.role || ''}
-                      onChange={(e) => {
-                        const newItems = [...testimonials.items];
-                        newItems[tIdx] = { ...newItems[tIdx], role: e.target.value };
-                        updateSectionField('testimonials', 'items', newItems);
-                      }}
-                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Metric Badge (e.g. -80% Latency)</label>
-                    <input
-                      type="text"
-                      value={t.metric || ''}
-                      onChange={(e) => {
-                        const newItems = [...testimonials.items];
-                        newItems[tIdx] = { ...newItems[tIdx], metric: e.target.value };
-                        updateSectionField('testimonials', 'items', newItems);
-                      }}
-                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-emerald-400 font-bold"
-                    />
-                  </div>
-                </div>
 
-                <div>
-                  <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Quote</label>
-                  <textarea
-                    rows={3}
-                    value={t.quote || ''}
-                    onChange={(e) => {
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Client Name</label>
+                      <input
+                        type="text"
+                        value={t.name || ''}
+                        onChange={(e) => {
+                          const newItems = [...testimonials.items];
+                          newItems[tIdx] = { ...newItems[tIdx], name: e.target.value };
+                          updateTestimonialsList(newItems);
+                        }}
+                        className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Role / Company (e.g. CEO at Zainab Bees)</label>
+                      <input
+                        type="text"
+                        value={t.role || ''}
+                        onChange={(e) => {
+                          const newItems = [...testimonials.items];
+                          newItems[tIdx] = { ...newItems[tIdx], role: e.target.value };
+                          updateTestimonialsList(newItems);
+                        }}
+                        className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Review Quote</label>
+                    <textarea
+                      rows={3}
+                      value={t.quote || ''}
+                      onChange={(e) => {
+                        const newItems = [...testimonials.items];
+                        newItems[tIdx] = { ...newItems[tIdx], quote: e.target.value };
+                        updateTestimonialsList(newItems);
+                      }}
+                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white resize-none"
+                    />
+                  </div>
+
+                  <MediaDropzone
+                    label={`Reviewer Avatar / Photo (Remove to fall back to "${initials}" initials)`}
+                    round
+                    fallbackInitials={initials}
+                    value={t.avatar || ''}
+                    onChange={(url) => {
                       const newItems = [...testimonials.items];
-                      newItems[tIdx] = { ...newItems[tIdx], quote: e.target.value };
-                      updateSectionField('testimonials', 'items', newItems);
+                      newItems[tIdx] = { ...newItems[tIdx], avatar: url };
+                      updateTestimonialsList(newItems);
                     }}
-                    className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white resize-none"
                   />
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -1885,120 +2247,235 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
       {/* 11. JOURNAL & POSTS */}
       {activeSection === 'journal' && (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
+        <div className="bg-[#1f150c]/95 border border-[#e1dcc9]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-[#e1dcc9]/15">
             <div>
-              <h2 className="text-lg font-bold text-white font-sans">Journal &amp; Blog Posts</h2>
-              <p className="text-xs text-[#e1dcc9]/60 font-mono">Add, edit, or remove articles shown in the Journal section.</p>
+              <h2 className="text-lg font-bold text-white font-sans">Journal ("Latest from the studio") — Cover Media & Full Article Editor</h2>
+              <p className="text-xs text-[#e1dcc9]/70">Upload cover images, inline gallery images, metadata, and full Markdown/Rich-Text article body for the luxury reader modal.</p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                const current = Array.isArray(cmsData?.posts) ? cmsData.posts : [];
-                setCmsData(prev => ({
-                  ...prev,
-                  posts: [...current, { title: 'New Article', category: 'Engineering', date: '2026', readTime: '4 min read', excerpt: '', image: '' }]
-                }));
-              }}
-              className="px-4 py-2 rounded-xl bg-[#e1dcc9] text-[#0a0a0a] hover:bg-[#e1dcc9] text-xs font-mono flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" /> Add Post
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCmsData(prev => ({
+                    ...prev,
+                    posts: [
+                      {
+                        id: `post-${Date.now()}`,
+                        title: 'New Studio Editorial Article',
+                        category: 'AI & Architecture',
+                        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+                        readTime: '5 min read',
+                        excerpt: 'Brief editorial summary displayed on the homepage journal card...',
+                        body: '## Executive Thesis\n\nWrite your full editorial article here. Supports **bold highlights**, `## Headings`, bullet lists (`- item`), blockquotes (`> quote`), and inline gallery visuals.',
+                        image: '/assets/p3-img-2.webp',
+                        gallery: []
+                      },
+                      ...postsList,
+                    ]
+                  }));
+                }}
+                className="px-4 py-2 rounded-xl bg-[#e1dcc9] text-[#0a0a0a] font-bold text-xs font-mono flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Article
+              </button>
+              <button
+                type="button"
+                onClick={() => handleResetSection('posts')}
+                className="px-3 py-1.5 rounded-lg bg-[#e1dcc9]/10 hover:bg-[#e1dcc9]/20 text-[#e1dcc9] text-[11px] border border-[#e1dcc9]/20 cursor-pointer"
+              >
+                Reset
+              </button>
+            </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {(Array.isArray(cmsData?.posts) ? cmsData.posts : []).map((post, idx) => (
-              <div key={idx} className="p-4 rounded-2xl bg-[#100722] border border-[#e1dcc9]/20 space-y-3">
+
+          <div className="space-y-5">
+            {postsList.map((post, idx) => (
+              <div key={post.id || idx} className="p-5 rounded-2xl bg-[#140a28] border border-[#e1dcc9]/20 space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono text-[#e1dcc9]">Post #{idx + 1}</span>
+                  <span className="text-white font-bold text-sm">
+                    Article #{idx + 1} {idx === 0 ? '(Lead Featured Card)' : ''} — {post.title || 'Untitled'}
+                  </span>
                   <button
                     type="button"
                     onClick={() => {
-                      const updated = [...(cmsData?.posts || [])];
-                      updated.splice(idx, 1);
+                      if (!window.confirm(`Delete article "${post.title}"?`)) return;
+                      const updated = postsList.filter((_, i) => i !== idx);
                       setCmsData(prev => ({ ...prev, posts: updated }));
                     }}
                     className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/20 cursor-pointer"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-                <input
-                  type="text"
-                  placeholder="Title"
-                  value={post.title || ''}
-                  onChange={e => {
-                    const updated = [...(cmsData?.posts || [])];
-                    updated[idx] = { ...updated[idx], title: e.target.value };
-                    setCmsData(prev => ({ ...prev, posts: updated }));
-                  }}
-                  className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-xs text-white"
-                />
-                <div className="grid grid-cols-2 gap-2">
+
+                <div>
+                  <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Article Title</label>
                   <input
                     type="text"
-                    placeholder="Category"
-                    value={post.category || ''}
+                    placeholder="Article Headline"
+                    value={post.title || ''}
                     onChange={e => {
-                      const updated = [...(cmsData?.posts || [])];
-                      updated[idx] = { ...updated[idx], category: e.target.value };
+                      const updated = [...postsList];
+                      updated[idx] = { ...updated[idx], title: e.target.value };
                       setCmsData(prev => ({ ...prev, posts: updated }));
                     }}
-                    className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-xs text-white"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Date / Read Time"
-                    value={post.date || ''}
-                    onChange={e => {
-                      const updated = [...(cmsData?.posts || [])];
-                      updated[idx] = { ...updated[idx], date: e.target.value };
-                      setCmsData(prev => ({ ...prev, posts: updated }));
-                    }}
-                    className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-xs text-white"
+                    className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white font-bold"
                   />
                 </div>
-                <textarea
-                  rows={2}
-                  placeholder="Excerpt"
-                  value={post.excerpt || ''}
-                  onChange={e => {
-                    const updated = [...(cmsData?.posts || [])];
-                    updated[idx] = { ...updated[idx], excerpt: e.target.value };
-                    setCmsData(prev => ({ ...prev, posts: updated }));
-                  }}
-                  className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-xs text-white resize-none"
-                />
-                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                  <input
-                    type="text"
-                    placeholder="Post Image URL or Upload"
-                    value={post.image || ''}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Category Badge</label>
+                    <input
+                      type="text"
+                      placeholder="AI & Discovery"
+                      value={post.category || ''}
+                      onChange={e => {
+                        const updated = [...postsList];
+                        updated[idx] = { ...updated[idx], category: e.target.value };
+                        setCmsData(prev => ({ ...prev, posts: updated }));
+                      }}
+                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Publish Date</label>
+                    <input
+                      type="text"
+                      placeholder="May 17, 2025"
+                      value={post.date || ''}
+                      onChange={e => {
+                        const updated = [...postsList];
+                        updated[idx] = { ...updated[idx], date: e.target.value };
+                        setCmsData(prev => ({ ...prev, posts: updated }));
+                      }}
+                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Read Time</label>
+                    <input
+                      type="text"
+                      placeholder="6 min read"
+                      value={post.readTime || ''}
+                      onChange={e => {
+                        const updated = [...postsList];
+                        updated[idx] = { ...updated[idx], readTime: e.target.value };
+                        setCmsData(prev => ({ ...prev, posts: updated }));
+                      }}
+                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Short Excerpt (Card Preview & Lead Subtitle)</label>
+                  <textarea
+                    rows={2}
+                    placeholder="Concise summary displayed on the homepage journal card..."
+                    value={post.excerpt || ''}
                     onChange={e => {
-                      const updated = [...(cmsData?.posts || [])];
-                      updated[idx] = { ...updated[idx], image: e.target.value };
+                      const updated = [...postsList];
+                      updated[idx] = { ...updated[idx], excerpt: e.target.value };
                       setCmsData(prev => ({ ...prev, posts: updated }));
                     }}
-                    className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-xs text-white"
+                    className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-white resize-none"
                   />
-                  <label style={{ margin: 0, cursor: 'pointer', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', background: '#4f46e5', color: '#fff', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
-                    Upload
-                    <input
-                      type="file"
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                      onChange={e => {
-                        const f = e.target.files?.[0];
-                        if (!f) return;
-                        const r = new FileReader();
-                        r.onload = () => {
-                          const updated = [...(cmsData?.posts || [])];
-                          updated[idx] = { ...updated[idx], image: r.result };
-                          setCmsData(prev => ({ ...prev, posts: updated }));
-                        };
-                        r.readAsDataURL(f);
-                      }}
-                    />
+                </div>
+
+                <div>
+                  <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">
+                    Full Rich-Text / Markdown Article Body (Supports ## Headings, **Bold**, - Lists, &gt; Quotes, or HTML)
                   </label>
+                  <textarea
+                    rows={8}
+                    placeholder="Write the full article content shown inside the animated pop-up modal..."
+                    value={post.body ?? post.content ?? ''}
+                    onChange={e => {
+                      const updated = [...postsList];
+                      updated[idx] = { ...updated[idx], body: e.target.value };
+                      setCmsData(prev => ({ ...prev, posts: updated }));
+                    }}
+                    className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl p-3.5 text-white leading-relaxed"
+                  />
+                </div>
+
+                <MediaDropzone
+                  label="Hero Cover Image (Drag & Drop or Upload)"
+                  value={post.image || ''}
+                  aspect="16/9"
+                  onChange={url => {
+                    const updated = [...postsList];
+                    updated[idx] = { ...updated[idx], image: url };
+                    setCmsData(prev => ({ ...prev, posts: updated }));
+                  }}
+                />
+
+                {/* Inline Gallery Images */}
+                <div className="p-3.5 rounded-xl bg-[#1f150c] border border-[#e1dcc9]/20 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] text-[#e1dcc9] uppercase font-bold">
+                      Optional Inline Gallery / Content Images ({(post.gallery || []).length})
+                    </span>
+                    <label
+                      style={{
+                        margin: 0,
+                        cursor: 'pointer',
+                        padding: '0.35rem 0.7rem',
+                        borderRadius: '0.5rem',
+                        background: '#e1dcc9',
+                        color: '#0a0a0a',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.35rem',
+                      }}
+                    >
+                      <Upload size={12} />
+                      <span>Upload Gallery Image</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        style={{ display: 'none' }}
+                        onChange={async e => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          e.target.value = '';
+                          const url = await uploadMediaFile(f);
+                          if (!url) return;
+                          const updated = [...postsList];
+                          const prevGallery = Array.isArray(updated[idx].gallery) ? updated[idx].gallery : [];
+                          updated[idx] = { ...updated[idx], gallery: [...prevGallery, url] };
+                          setCmsData(prev => ({ ...prev, posts: updated }));
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {Array.isArray(post.gallery) && post.gallery.length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+                      {post.gallery.map((gUrl, gIdx) => (
+                        <div key={gIdx} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#000', padding: '0.35rem', borderRadius: '0.65rem', border: '1px solid rgba(225,220,201,0.2)' }}>
+                          <img src={gUrl} alt={`Gallery ${gIdx + 1}`} style={{ width: '56px', height: '42px', objectFit: 'cover', borderRadius: '0.4rem' }} />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = [...postsList];
+                              updated[idx] = {
+                                ...updated[idx],
+                                gallery: updated[idx].gallery.filter((_, i) => i !== gIdx),
+                              };
+                              setCmsData(prev => ({ ...prev, posts: updated }));
+                            }}
+                            style={{ padding: '0.25rem 0.45rem', background: 'rgba(244,63,94,0.2)', color: '#fda4af', border: 'none', borderRadius: '0.4rem', fontSize: '0.7rem' }}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -2006,7 +2483,256 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
         </div>
       )}
 
-      {/* 12. NAVIGATION, SEARCHES & MARQUEE */}
+      {/* 11B. PRE-FOOTER CLIENT MARQUEE & FOOTER SOCIAL MEDIA LINKS */}
+      {activeSection === 'footer' && (
+        <div className="bg-[#1f150c]/95 border border-[#e1dcc9]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
+          <div className="flex items-center justify-between pb-4 border-b border-[#e1dcc9]/15">
+            <div>
+              <h2 className="text-lg font-bold text-white font-sans">Pre-Footer Partner Marquee &amp; Social Media Links Manager</h2>
+              <p className="text-xs text-[#e1dcc9]/70">Manage the client/partner brand ticker (" / " separated) and footer social media buttons.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (!window.confirm('Reset partner ticker and social links to factory defaults?')) return;
+                setCmsData(prev => ({
+                  ...prev,
+                  partners: JSON.parse(JSON.stringify(DEFAULT_CMS_DATA.partners)),
+                  brand: {
+                    ...(prev?.brand || DEFAULT_CMS_DATA.brand),
+                    socials: JSON.parse(JSON.stringify(DEFAULT_CMS_DATA.brand.socials)),
+                  },
+                }));
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#e1dcc9]/10 hover:bg-[#e1dcc9]/20 text-[#e1dcc9] text-[11px] border border-[#e1dcc9]/20 cursor-pointer"
+            >
+              Reset Defaults
+            </button>
+          </div>
+
+          {/* 1. Pre-Footer Client/Brand Ticker */}
+          <div className="p-5 rounded-2xl bg-[#140a28] border border-[#e1dcc9]/20 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-white font-bold text-sm">Footer Partner Marquee ({partnersList.length} Brands)</h3>
+                <p className="text-[11px] text-[#e1dcc9]/65">Add, edit, reorder, or remove partner/brand names scrolling right above the footer.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCmsData(prev => ({
+                    ...prev,
+                    partners: [...partnersList, 'New Enterprise Partner'],
+                  }));
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-[#e1dcc9] text-[#0a0a0a] font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Partner
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {partnersList.map((partner, idx) => (
+                <div key={idx} className="flex items-center gap-2 bg-[#1f150c] p-2 rounded-xl border border-[#e1dcc9]/20">
+                  <span className="text-[11px] text-[#e1dcc9]/60 px-2">#{idx + 1}</span>
+                  <input
+                    type="text"
+                    value={typeof partner === 'string' ? partner : partner?.name || ''}
+                    onChange={e => {
+                      const nextPartners = [...partnersList];
+                      nextPartners[idx] = e.target.value;
+                      setCmsData(prev => ({ ...prev, partners: nextPartners }));
+                    }}
+                    className="flex-1 bg-[#000000] border border-[#e1dcc9]/25 rounded-lg px-3 py-1.5 text-white"
+                  />
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => {
+                      if (idx === 0) return;
+                      const nextPartners = [...partnersList];
+                      [nextPartners[idx - 1], nextPartners[idx]] = [nextPartners[idx], nextPartners[idx - 1]];
+                      setCmsData(prev => ({ ...prev, partners: nextPartners }));
+                    }}
+                    className="p-1.5 rounded-lg disabled:opacity-30 cursor-pointer"
+                    title="Move Up"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === partnersList.length - 1}
+                    onClick={() => {
+                      if (idx === partnersList.length - 1) return;
+                      const nextPartners = [...partnersList];
+                      [nextPartners[idx + 1], nextPartners[idx]] = [nextPartners[idx], nextPartners[idx + 1]];
+                      setCmsData(prev => ({ ...prev, partners: nextPartners }));
+                    }}
+                    className="p-1.5 rounded-lg disabled:opacity-30 cursor-pointer"
+                    title="Move Down"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextPartners = partnersList.filter((_, i) => i !== idx);
+                      setCmsData(prev => ({ ...prev, partners: nextPartners }));
+                    }}
+                    className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/20 cursor-pointer"
+                    title="Delete Partner"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 2. Footer Social Media Buttons CRUD Manager */}
+          <div className="p-5 rounded-2xl bg-[#140a28] border border-[#e1dcc9]/20 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-white font-bold text-sm">Footer Social Media Buttons ({socialsList.length} Platforms)</h3>
+                <p className="text-[11px] text-[#e1dcc9]/65">Add, edit, reorder, toggle visibility, or delete social buttons (X, LinkedIn, GitHub, Instagram, WhatsApp, YouTube, etc.).</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const nextSocials = [
+                    ...socialsList,
+                    { label: 'Instagram', href: 'https://instagram.com', icon: 'instagram', visible: true },
+                  ];
+                  updateSectionField('brand', 'socials', nextSocials);
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-[#e1dcc9] text-[#0a0a0a] font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Social Platform
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {socialsList.map((soc, idx) => {
+                const isVisible = soc.visible !== false;
+                return (
+                  <div
+                    key={idx}
+                    className="flex flex-wrap items-center gap-2 bg-[#1f150c] p-3 rounded-xl border border-[#e1dcc9]/20"
+                    style={{ opacity: isVisible ? 1 : 0.55 }}
+                  >
+                    <select
+                      value={soc.icon || (soc.label || '').toLowerCase()}
+                      onChange={e => {
+                        const nextSocials = [...socialsList];
+                        nextSocials[idx] = { ...nextSocials[idx], icon: e.target.value };
+                        updateSectionField('brand', 'socials', nextSocials);
+                      }}
+                      style={{ width: '140px' }}
+                      className="bg-[#000000] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white text-xs"
+                    >
+                      <option value="x">X / Twitter</option>
+                      <option value="linkedin">LinkedIn</option>
+                      <option value="github">GitHub</option>
+                      <option value="dribbble">Dribbble</option>
+                      <option value="instagram">Instagram</option>
+                      <option value="whatsapp">WhatsApp</option>
+                      <option value="youtube">YouTube</option>
+                      <option value="telegram">Telegram</option>
+                      <option value="discord">Discord</option>
+                      <option value="website">Website / Globe</option>
+                      <option value="link">External Link</option>
+                      <option value="none">No Icon (Text Only)</option>
+                    </select>
+
+                    <input
+                      type="text"
+                      placeholder="Platform Label (e.g. X, LinkedIn)"
+                      value={soc.label || ''}
+                      onChange={e => {
+                        const nextSocials = [...socialsList];
+                        nextSocials[idx] = { ...nextSocials[idx], label: e.target.value };
+                        updateSectionField('brand', 'socials', nextSocials);
+                      }}
+                      style={{ flex: '1 1 140px' }}
+                      className="bg-[#000000] border border-[#e1dcc9]/25 rounded-lg px-3 py-1.5 text-white"
+                    />
+
+                    <input
+                      type="text"
+                      placeholder="https://..."
+                      value={soc.href || ''}
+                      onChange={e => {
+                        const nextSocials = [...socialsList];
+                        nextSocials[idx] = { ...nextSocials[idx], href: e.target.value };
+                        updateSectionField('brand', 'socials', nextSocials);
+                      }}
+                      style={{ flex: '2 1 220px' }}
+                      className="bg-[#000000] border border-[#e1dcc9]/25 rounded-lg px-3 py-1.5 text-[#e1dcc9]"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextSocials = [...socialsList];
+                        nextSocials[idx] = { ...nextSocials[idx], visible: !isVisible };
+                        updateSectionField('brand', 'socials', nextSocials);
+                      }}
+                      title={isVisible ? 'Visible (Click to hide)' : 'Hidden (Click to show)'}
+                      className="p-1.5 rounded-lg cursor-pointer"
+                    >
+                      {isVisible ? <Eye className="w-3.5 h-3.5 text-emerald-400" /> : <EyeOff className="w-3.5 h-3.5 text-zinc-400" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => {
+                        if (idx === 0) return;
+                        const nextSocials = [...socialsList];
+                        [nextSocials[idx - 1], nextSocials[idx]] = [nextSocials[idx], nextSocials[idx - 1]];
+                        updateSectionField('brand', 'socials', nextSocials);
+                      }}
+                      title="Move Up"
+                      className="p-1.5 rounded-lg disabled:opacity-30 cursor-pointer"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={idx === socialsList.length - 1}
+                      onClick={() => {
+                        if (idx === socialsList.length - 1) return;
+                        const nextSocials = [...socialsList];
+                        [nextSocials[idx + 1], nextSocials[idx]] = [nextSocials[idx], nextSocials[idx + 1]];
+                        updateSectionField('brand', 'socials', nextSocials);
+                      }}
+                      title="Move Down"
+                      className="p-1.5 rounded-lg disabled:opacity-30 cursor-pointer"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextSocials = socialsList.filter((_, i) => i !== idx);
+                        updateSectionField('brand', 'socials', nextSocials);
+                      }}
+                      title="Delete Platform"
+                      className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/20 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 12. NAVIGATION LINKS */}
       {activeSection === 'navigation' && (
         <div className="space-y-6">
           <div className="p-5 rounded-2xl bg-[#100722] border border-[#e1dcc9]/20 space-y-4">
@@ -2061,27 +2787,6 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   </button>
                 </div>
               ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-5 rounded-2xl bg-[#100722] border border-[#e1dcc9]/20 space-y-3">
-              <h3 className="text-sm font-bold text-white font-sans">Hero Quick Searches (one per line)</h3>
-              <textarea
-                rows={5}
-                value={(Array.isArray(cmsData?.searches) ? cmsData.searches : []).join('\n')}
-                onChange={e => setCmsData(prev => ({ ...prev, searches: e.target.value.split('\n').filter(Boolean) }))}
-                className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-xs font-mono text-white"
-              />
-            </div>
-            <div className="p-5 rounded-2xl bg-[#100722] border border-[#e1dcc9]/20 space-y-3">
-              <h3 className="text-sm font-bold text-white font-sans">Statement Marquee Lines (one per line)</h3>
-              <textarea
-                rows={5}
-                value={(Array.isArray(cmsData?.marqueeLines) ? cmsData.marqueeLines : []).join('\n')}
-                onChange={e => setCmsData(prev => ({ ...prev, marqueeLines: e.target.value.split('\n').filter(Boolean) }))}
-                className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-xs font-mono text-white"
-              />
             </div>
           </div>
         </div>

@@ -6,7 +6,12 @@ import { useCms } from '../context/CmsContext';
 
 export default function Faq() {
   const { content } = useCms();
-  const faqs = content?.faqs || defaultFaqs;
+  const rawFaqs = content?.faqs || defaultFaqs;
+  const faqs = Array.isArray(rawFaqs)
+    ? rawFaqs
+    : Array.isArray(rawFaqs?.items)
+      ? rawFaqs.items
+      : defaultFaqs;
 
   const [open, setOpen] = useState(0);
   const [submitting, setSubmitting] = useState(false);

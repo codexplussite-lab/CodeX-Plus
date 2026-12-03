@@ -5,23 +5,47 @@ import SplitText from '../components/bits/SplitText.jsx';
 import { services as defaultservices } from '../data/content.js';
 import { useCms } from '../context/CmsContext.jsx';
 
-const seeds = [0, 2, 3, 5]; // palette indexes that stay visible on the dark section
+const seeds = [0, 2, 3, 5, 1]; // palette indexes that stay visible on the dark section
 
 export default function Services() {
   const { content } = useCms();
-  const services = content?.services || defaultservices; 
+  const rawServices = content?.services || defaultservices;
+  const services = Array.isArray(rawServices)
+    ? rawServices
+    : Array.isArray(rawServices?.items)
+      ? rawServices.items
+      : defaultservices;
+
   const [active, setActive] = useState(0);
+  const safeActive = services.length > 0 ? Math.min(active, services.length - 1) : 0;
+  const currentService = services[safeActive];
 
   return (
     <section className="services section" id="services">
       <div className="wrap">
-        <SplitText tag="h2" text="Our services" splitType="chars" effect="rise" delay={30} textAlign="left" className="section-title" rootMargin="-60px" />
+        <SplitText
+          tag="h2"
+          text="Our services"
+          splitType="chars"
+          effect="rise"
+          delay={30}
+          textAlign="left"
+          className="section-title"
+          rootMargin="-60px"
+        />
         <div className="services__layout">
           <ul className="services__list">
             {services.map((s, i) => {
-              const open = active === i;
+              const open = safeActive === i;
+              const bodyText = s.body || s.desc || '';
+              const tagsList = Array.isArray(s.tags)
+                ? s.tags.filter(Boolean)
+                : typeof s.tags === 'string'
+                  ? s.tags.split(',').map(t => t.trim()).filter(Boolean)
+                  : [];
+
               return (
-                <li key={s.title} className={`service ${open ? 'is-open' : ''}`}>
+                <li key={s.id || `${s.title}-${i}`} className={`service ${open ? 'is-open' : ''}`}>
                   <h3>
                     <button
                       className="service__head"
@@ -31,7 +55,7 @@ export default function Services() {
                       onFocus={() => setActive(i)}
                       onClick={() => setActive(i)}
                     >
-                      <span className="service__idx">{String(i + 1).padStart(2, '0')}</span>
+                      <span className="service__idx">{s.num || String(i + 1).padStart(2, '0')}</span>
                       <span className="service__title">{s.title}</span>
                       <span className="service__plus" aria-hidden="true" />
                     </button>
@@ -46,12 +70,21 @@ export default function Services() {
                         exit={{ height: 0, opacity: 0 }}
                         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                       >
-                        <p>{s.body}</p>
+                        <p>{bodyText}</p>
                         <ul className="tags">
-                          {(s.tags || []).map(t => (
+                          {tagsList.map(t => (
                             <li key={t}>{t}</li>
                           ))}
                         </ul>
+                        {s.image && (
+                          <div className="service__mobile-media">
+                            <img
+                              src={s.image}
+                              alt={s.title}
+                              style={{ width: '100%', borderRadius: '1rem', aspectRatio: '16 / 10', objectFit: 'cover', marginBottom: '1.2rem' }}
+                            />
+                          </div>
+                        )}
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -61,19 +94,24 @@ export default function Services() {
           </ul>
 
           <div className="services__visual" aria-hidden="true">
-            <AnimatePresence mode="popLayout">
+            <AnimatePresence mode="sync">
               <motion.div
-                key={active}
+                key={`${safeActive}-${currentService?.image || 'seed'}`}
                 className="services__frame"
-                initial={{ clipPath: 'inset(100% 0 0 0)', scale: 1.1 }}
-                animate={{ clipPath: 'inset(0% 0 0 0)', scale: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.7, ease: [0.76, 0, 0.24, 1] }}
+                initial={{ opacity: 0, scale: 1.06, filter: 'blur(6px)' }}
+                animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, scale: 0.98, filter: 'blur(4px)' }}
+                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
               >
-                {services[active]?.image ? (
-                  <img src={services[active].image} alt={services[active].title} className="visual" style={{ objectFit: 'cover' }} />
+                {currentService?.image ? (
+                  <img
+                    src={currentService.image}
+                    alt={currentService.title || 'Service preview'}
+                    className="visual"
+                    style={{ objectFit: 'cover', width: '100%', height: '100%' }}
+                  />
                 ) : (
-                  <Visual seed={seeds[active % seeds.length]} />
+                  <Visual seed={seeds[safeActive % seeds.length]} />
                 )}
               </motion.div>
             </AnimatePresence>

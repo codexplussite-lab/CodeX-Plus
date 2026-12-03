@@ -23,6 +23,8 @@ yarn-error.log*
 pnpm-debug.log*
 Backend/data/*.json
 !Backend/data/.gitkeep
+Backend/uploads/*
+!Backend/uploads/.gitkeep
 
 # OS files
 .DS_Store

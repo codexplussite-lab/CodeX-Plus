@@ -14,6 +14,7 @@ import cmsRoutes from './routes/cms.routes';
 import authRoutes from './routes/auth.routes';
 import statsRoutes from './routes/stats.routes';
 import newsletterRoutes from './routes/newsletter.routes';
+import uploadRoutes from './routes/upload.routes';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
 
 export const createApp = (): Application => {
@@ -44,8 +45,8 @@ export const createApp = (): Application => {
   );
 
   // Request parsing
-  app.use(express.json({ limit: '5mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+  app.use(express.json({ limit: '25mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 
   // HTTP Request logger
   if (config.nodeEnv !== 'test') {
@@ -81,6 +82,13 @@ export const createApp = (): Application => {
     });
   });
 
+  // Serve uploaded media files
+  const uploadsDir = path.resolve(__dirname, '../uploads');
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+  app.use('/api/uploads', express.static(uploadsDir, { maxAge: '30d' }));
+
   // API Routes
   app.use('/api/health', healthRoutes);
   app.use('/api/contact', contactRoutes);
@@ -91,6 +99,7 @@ export const createApp = (): Application => {
   app.use('/api/auth', authRoutes);
   app.use('/api/stats', statsRoutes);
   app.use('/api/newsletter', newsletterRoutes);
+  app.use('/api/upload', uploadRoutes);
 
   // Serve static Frontend build in non-test environments if present
   if (config.nodeEnv !== 'test') {
