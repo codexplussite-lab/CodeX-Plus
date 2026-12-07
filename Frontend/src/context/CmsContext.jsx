@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as defaultData from '../data/content.js';
+import { apiUrl } from '../config/api';
 
 export function parseStatMetric(stat, fallbackStat = {}) {
   if (!stat || typeof stat !== 'object') {
@@ -131,14 +132,21 @@ export function normalizeCmsPayload(raw, base = DEFAULT_CMS_DATA) {
         ...(base.about?.founder || defaultData.about.founder),
         ...(val.founder && typeof val.founder === 'object' ? val.founder : {}),
       };
-      if (val.founderName) founderObj.name = val.founderName;
-      if (val.founderRole) founderObj.role = val.founderRole;
-      if (val.founderImage) founderObj.avatar = val.founderImage;
+      if (val.founderName !== undefined) founderObj.name = val.founderName;
+      if (val.founderRole !== undefined) founderObj.role = val.founderRole;
+      if (val.founder?.avatar !== undefined) {
+        founderObj.avatar = val.founder.avatar;
+      } else if (val.founderImage !== undefined) {
+        founderObj.avatar = val.founderImage;
+      }
 
       next.about = {
         ...base.about,
         ...val,
         statement: val.statement || val.quote || base.about.statement,
+        founderImage: founderObj.avatar,
+        founderName: founderObj.name,
+        founderRole: founderObj.role,
         founder: founderObj,
         stats: normalizedStats,
       };
@@ -205,7 +213,7 @@ export function CmsProvider({ children }) {
   const fetchCmsContent = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/cms', { cache: 'no-store' });
+      const res = await fetch(apiUrl('/api/cms'), { cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.data && Object.keys(json.data).length > 0) {
@@ -243,7 +251,7 @@ export function CmsProvider({ children }) {
     const normalizedNew = normalizeCmsPayload(newContent, DEFAULT_CMS_DATA);
     try {
       setContent(normalizedNew);
-      const res = await fetch('/api/cms', {
+      const res = await fetch(apiUrl('/api/cms'), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(normalizedNew),

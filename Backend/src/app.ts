@@ -20,10 +20,11 @@ import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
 export const createApp = (): Application => {
   const app = express();
 
-  // Security headers
+  // Security headers (crossOriginResourcePolicy: 'cross-origin' so /api/uploads images render across ports/origins)
   app.use(
     helmet({
-      contentSecurityPolicy: false, // Allow inline styles & scripts for WebGL/OGL frontend if served directly
+      contentSecurityPolicy: false,
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
 
@@ -82,14 +83,7 @@ export const createApp = (): Application => {
     });
   });
 
-  // Serve uploaded media files
-  const uploadsDir = path.resolve(__dirname, '../uploads');
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
-  }
-  app.use('/api/uploads', express.static(uploadsDir, { maxAge: '30d' }));
-
-  // API Routes
+  // API Routes (including persistent media upload & serving at /api/upload and /api/uploads)
   app.use('/api/health', healthRoutes);
   app.use('/api/contact', contactRoutes);
   app.use('/api/bookings', bookingRoutes);
@@ -100,6 +94,7 @@ export const createApp = (): Application => {
   app.use('/api/stats', statsRoutes);
   app.use('/api/newsletter', newsletterRoutes);
   app.use('/api/upload', uploadRoutes);
+  app.use('/api/uploads', uploadRoutes);
 
   // Serve static Frontend build in non-test environments if present
   if (config.nodeEnv !== 'test') {

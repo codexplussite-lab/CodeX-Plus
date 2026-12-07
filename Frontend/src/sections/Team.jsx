@@ -5,6 +5,7 @@ import Visual from '../components/Visual.jsx';
 import SplitText from '../components/bits/SplitText.jsx';
 import { team as defaultteam } from '../data/content.js';
 import { useCms } from '../context/CmsContext.jsx';
+import { resolveMediaUrl } from '../config/api.js';
 
 // Roster: hovering a name reveals a portrait that follows the cursor.
 export default function Team() {
@@ -51,7 +52,7 @@ export default function Team() {
           {team.map((m, i) => (
             <li key={m.name} onMouseEnter={() => show(i)} onFocus={() => show(i)} onBlur={hide}>
               {m.image ? (
-                <img src={m.image} alt={m.name} className="roster__thumb" style={{ objectFit: 'cover' }} />
+                <img src={resolveMediaUrl(m.image)} alt={m.name} className="roster__thumb" style={{ objectFit: 'cover' }} />
               ) : (
                 <Visual seed={i + 7} className="roster__thumb" />
               )}
@@ -69,7 +70,7 @@ export default function Team() {
         </ul>
         <div className="roster__portrait" ref={portrait} aria-hidden="true">
           {team[hover]?.image ? (
-            <img src={team[hover].image} alt={team[hover].name} className="visual" style={{ objectFit: 'cover', width: '100%', height: '100%' }} />
+            <img src={resolveMediaUrl(team[hover].image)} alt={team[hover].name} className="visual" style={{ objectFit: 'cover', width: '100%', height: '100%' }} />
           ) : (
             <Visual seed={hover + 7} />
           )}
@@ -106,7 +107,7 @@ export default function Team() {
             </button>
             <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem', marginBottom: '1.2rem' }}>
               {selected.image ? (
-                <img src={selected.image} alt={selected.name} style={{ width: '4.5rem', height: '4.5rem', borderRadius: '1rem', objectFit: 'cover' }} />
+                <img src={resolveMediaUrl(selected.image)} alt={selected.name} style={{ width: '4.5rem', height: '4.5rem', borderRadius: '1rem', objectFit: 'cover' }} />
               ) : (
                 <div style={{ width: '4.5rem', height: '4.5rem', borderRadius: '1rem', overflow: 'hidden' }}>
                   <Visual seed={7} />

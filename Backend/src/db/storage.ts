@@ -14,6 +14,8 @@ import {
   pgGetCmsContent,
   pgUpdateCmsContent,
   pgAddSubscription,
+  pgSaveMediaUpload,
+  pgGetMediaUpload,
 } from './postgres';
 
 interface DatabaseSchema {
@@ -355,6 +357,85 @@ class StorageEngine {
       return true;
     }
     return false;
+  }
+
+  // --- Media Uploads (PostgreSQL + Disk Dual Persistence) ---
+  public async saveMedia(
+    filename: string,
+    mimeType: string,
+    buffer: Buffer,
+    uploadsDir: string
+  ): Promise<void> {
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+    const filePath = path.join(uploadsDir, filename);
+    try {
+      fs.writeFileSync(filePath, buffer);
+    } catch (err) {
+      console.warn('[Storage: saveMedia] Disk write warning (ephemeral/read-only fs):', err);
+    }
+
+    if (isPostgresConnected()) {
+      try {
+        await pgSaveMediaUpload(filename, mimeType, buffer);
+      } catch (err) {
+        console.error('[PostgreSQL Error: saveMedia] continuing with disk copy:', err);
+      }
+    }
+  }
+
+  public async getMedia(
+    filename: string,
+    uploadsDir: string
+  ): Promise<{ mimeType: string; data: Buffer } | null> {
+    const safeName = path.basename(filename);
+    const filePath = path.join(uploadsDir, safeName);
+
+    const extMimeMap: Record<string, string> = {
+      '.png': 'image/png',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.webp': 'image/webp',
+      '.gif': 'image/gif',
+      '.svg': 'image/svg+xml',
+      '.ico': 'image/x-icon',
+    };
+
+    if (fs.existsSync(filePath)) {
+      try {
+        const data = fs.readFileSync(filePath);
+        const ext = path.extname(safeName).toLowerCase();
+        return {
+          mimeType: extMimeMap[ext] || 'application/octet-stream',
+          data,
+        };
+      } catch (err) {
+        console.warn('[Storage: getMedia] Failed reading disk file, checking PostgreSQL:', err);
+      }
+    }
+
+    if (isPostgresConnected()) {
+      try {
+        const dbRecord = await pgGetMediaUpload(safeName);
+        if (dbRecord) {
+          // Warm local disk cache if writable
+          try {
+            if (!fs.existsSync(uploadsDir)) {
+              fs.mkdirSync(uploadsDir, { recursive: true });
+            }
+            fs.writeFileSync(filePath, dbRecord.data);
+          } catch {
+            // Ignore read-only filesystem errors
+          }
+          return dbRecord;
+        }
+      } catch (err) {
+        console.error('[PostgreSQL Error: getMedia]:', err);
+      }
+    }
+
+    return null;
   }
 }
 

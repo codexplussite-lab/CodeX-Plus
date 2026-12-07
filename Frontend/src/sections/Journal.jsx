@@ -6,6 +6,7 @@ import SplitText from '../components/bits/SplitText.jsx';
 import JournalArticleModal from '../components/JournalArticleModal.jsx';
 import { partners as defaultpartners, posts as defaultposts } from '../data/content.js';
 import { useCms } from '../context/CmsContext.jsx';
+import { resolveMediaUrl } from '../config/api.js';
 
 export default function Journal() {
   const { content } = useCms();
@@ -65,7 +66,7 @@ export default function Journal() {
                   <div className="post__media">
                     {p.image ? (
                       <img
-                        src={p.image}
+                        src={resolveMediaUrl(p.image)}
                         alt={p.title}
                         className="visual"
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}

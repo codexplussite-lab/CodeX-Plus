@@ -4,6 +4,7 @@ import Visual from '../components/Visual.jsx';
 import SplitText from '../components/bits/SplitText.jsx';
 import { services as defaultservices } from '../data/content.js';
 import { useCms } from '../context/CmsContext.jsx';
+import { resolveMediaUrl } from '../config/api.js';
 
 const seeds = [0, 2, 3, 5, 1]; // palette indexes that stay visible on the dark section
 
@@ -79,7 +80,7 @@ export default function Services() {
                         {s.image && (
                           <div className="service__mobile-media">
                             <img
-                              src={s.image}
+                              src={resolveMediaUrl(s.image)}
                               alt={s.title}
                               style={{ width: '100%', borderRadius: '1rem', aspectRatio: '16 / 10', objectFit: 'cover', marginBottom: '1.2rem' }}
                             />
@@ -105,7 +106,7 @@ export default function Services() {
               >
                 {currentService?.image ? (
                   <img
-                    src={currentService.image}
+                    src={resolveMediaUrl(currentService.image)}
                     alt={currentService.title || 'Service preview'}
                     className="visual"
                     style={{ objectFit: 'cover', width: '100%', height: '100%' }}

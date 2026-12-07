@@ -1,14 +1,33 @@
+import { useState, useEffect } from 'react';
 import ScrollReveal from '../components/bits/ScrollReveal.jsx';
 import CountUp from '../components/bits/CountUp.jsx';
 import AnimatedContent from '../components/bits/AnimatedContent.jsx';
-import Visual from '../components/Visual.jsx';
 import { about as defaultabout } from '../data/content.js';
 import { parseStatMetric, useCms } from '../context/CmsContext.jsx';
+import { resolveMediaUrl } from '../config/api.js';
+
+function getInitials(name = '') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'CX';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 export default function About() {
   const { content } = useCms();
   const about = content?.about || defaultabout;
   const founder = about?.founder || defaultabout.founder;
+  const founderName = founder?.name || about?.founderName || defaultabout.founder.name;
+  const founderRole = founder?.role || about?.founderRole || defaultabout.founder.role;
+  const rawAvatar = founder?.avatar ?? about?.founderImage ?? defaultabout.founder.avatar;
+  const resolvedAvatar = resolveMediaUrl(rawAvatar);
+
+  const [avatarError, setAvatarError] = useState(false);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [resolvedAvatar]);
+
   const rawStats = Array.isArray(about?.stats) && about.stats.length > 0 ? about.stats : defaultabout.stats;
   const stats = rawStats.map((s, idx) =>
     parseStatMetric(s, defaultabout.stats[idx] || { to: 0, value: '0', suffix: '', label: '' })
@@ -23,14 +42,48 @@ export default function About() {
         </ScrollReveal>
 
         <div className="about__founder">
-          {founder?.avatar ? (
-            <img src={founder.avatar} alt={founder.name} className="about__avatar" style={{ objectFit: 'cover' }} />
-          ) : (
-            <Visual seed={4} className="about__avatar" title="Portrait placeholder" />
-          )}
+          <div
+            className="about__avatar"
+            style={{
+              width: '4rem',
+              height: '4rem',
+              borderRadius: '9999px',
+              overflow: 'hidden',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              background: 'linear-gradient(135deg, #412D15 0%, #1F150C 60%, #290044 100%)',
+              border: '1.5px solid rgba(225, 220, 201, 0.3)',
+            }}
+          >
+            {resolvedAvatar && !avatarError ? (
+              <img
+                src={resolvedAvatar}
+                alt={founderName || 'Founder Portrait'}
+                onError={() => setAvatarError(true)}
+                className="w-full h-full object-cover rounded-full"
+                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '9999px' }}
+              />
+            ) : (
+              <span
+                aria-label={`${founderName} initials`}
+                style={{
+                  fontFamily: 'var(--display)',
+                  fontWeight: 700,
+                  fontSize: '1.1rem',
+                  letterSpacing: '0.04em',
+                  color: '#E1DCC9',
+                  userSelect: 'none',
+                }}
+              >
+                {getInitials(founderName)}
+              </span>
+            )}
+          </div>
           <div>
-            <p className="about__name">{founder?.name || defaultabout.founder.name}</p>
-            <p className="about__role">{founder?.role || defaultabout.founder.role}</p>
+            <p className="about__name">{founderName}</p>
+            <p className="about__role">{founderRole}</p>
           </div>
         </div>
 

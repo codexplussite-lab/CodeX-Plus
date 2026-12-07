@@ -74,6 +74,14 @@ export const initPostgres = async (): Promise<boolean> => {
           content JSONB NOT NULL,
           updated_at TIMESTAMPTZ DEFAULT NOW()
         );
+
+        CREATE TABLE IF NOT EXISTS media_uploads (
+          filename VARCHAR(255) PRIMARY KEY,
+          mime_type VARCHAR(100) NOT NULL,
+          data BYTEA NOT NULL,
+          size INTEGER NOT NULL,
+          created_at TIMESTAMPTZ DEFAULT NOW()
+        );
       `);
       isPostgresReady = true;
       console.log(`[PostgreSQL] Connected and schema verified on database: ${config.db.name}`);
@@ -262,4 +270,39 @@ export const pgAddSubscription = async (
   const result = await p.query(query, [id, normalized, now]);
   return { subscription: result.rows[0], isNew: true };
 };
+
+// --- Media Uploads ---
+export const pgSaveMediaUpload = async (
+  filename: string,
+  mimeType: string,
+  buffer: Buffer
+): Promise<void> => {
+  const p = getPgPool();
+  const query = `
+    INSERT INTO media_uploads (filename, mime_type, data, size, created_at)
+    VALUES ($1, $2, $3, $4, NOW())
+    ON CONFLICT (filename) DO UPDATE
+      SET mime_type = EXCLUDED.mime_type,
+          data = EXCLUDED.data,
+          size = EXCLUDED.size,
+          created_at = NOW();
+  `;
+  await p.query(query, [filename, mimeType, buffer, buffer.length]);
+};
+
+export const pgGetMediaUpload = async (
+  filename: string
+): Promise<{ mimeType: string; data: Buffer } | null> => {
+  const p = getPgPool();
+  const result = await p.query(
+    'SELECT mime_type AS "mimeType", data FROM media_uploads WHERE filename = $1 LIMIT 1;',
+    [filename]
+  );
+  if (result.rows.length === 0) return null;
+  return {
+    mimeType: result.rows[0].mimeType,
+    data: result.rows[0].data,
+  };
+};
+
 

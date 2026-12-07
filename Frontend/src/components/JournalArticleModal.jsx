@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { X, ArrowLeft, ArrowRight, Clock, Calendar, Tag } from 'lucide-react';
 import Visual from './Visual.jsx';
+import { resolveMediaUrl } from '../config/api.js';
 
 function renderInlineFormatting(text) {
   if (!text) return null;
@@ -235,7 +236,7 @@ export default function JournalArticleModal({ posts = [], activeIndex, onClose, 
                     transition={{ delay: 0.06, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                   >
                     {post.image ? (
-                      <img src={post.image} alt={post.title} />
+                      <img src={resolveMediaUrl(post.image)} alt={post.title} />
                     ) : (
                       <Visual seed={(activeIndex || 0) + 12} />
                     )}
@@ -275,7 +276,7 @@ export default function JournalArticleModal({ posts = [], activeIndex, onClose, 
                     >
                       {galleryImages.map((imgUrl, gIdx) => (
                         <div key={gIdx} className="journal-modal__gallery-item">
-                          <img src={imgUrl} alt={`${post.title} visual ${gIdx + 1}`} />
+                          <img src={resolveMediaUrl(imgUrl)} alt={`${post.title} visual ${gIdx + 1}`} />
                         </div>
                       ))}
                     </motion.div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
   Save,
@@ -32,51 +32,116 @@ import {
   EyeOff,
   Image as ImageIcon,
   Share2,
-  Type
+  Type,
+  User,
+  Loader2
 } from 'lucide-react';
 import { DEFAULT_CMS_DATA, normalizeHeroPills, parseStatMetric } from '../context/CmsContext';
+import { apiUrl, resolveMediaUrl } from '../config/api';
+
+const ALLOWED_IMAGE_MIMES = [
+  'image/png',
+  'image/jpeg',
+  'image/jpg',
+  'image/webp',
+  'image/gif',
+  'image/svg+xml',
+  'image/x-icon',
+  'image/vnd.microsoft.icon',
+];
 
 async function uploadMediaFile(file) {
-  if (!file) return null;
+  if (!file) {
+    throw new Error('No image file selected.');
+  }
+  if (file.type && !ALLOWED_IMAGE_MIMES.includes(file.type.toLowerCase())) {
+    throw new Error(`Unsupported file type "${file.type}". Please upload PNG, JPG, WebP, GIF, or SVG.`);
+  }
+  if (file.size > 12 * 1024 * 1024) {
+    throw new Error('Image exceeds the 12MB size limit. Please choose a smaller image.');
+  }
+
   const dataUrl = await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error('Failed to read selected file'));
+    reader.onerror = () => reject(new Error('Failed to read selected image file.'));
     reader.readAsDataURL(file);
   });
 
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
+    throw new Error('Selected file could not be encoded as a valid image.');
+  }
+
+  let res;
   try {
-    const res = await fetch('/api/upload', {
+    res = await fetch(apiUrl('/api/upload'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ dataUrl, filename: file.name }),
     });
-    if (res.ok) {
-      const json = await res.json();
-      if (json?.success && json?.url) {
-        return json.url;
-      }
-    }
   } catch {
-    // Fallback to inline data URL when running without backend
+    throw new Error('Network error: Unable to reach /api/upload server. Please verify the backend is running.');
   }
-  return dataUrl;
+
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json || json.success === false) {
+    throw new Error(json?.message || json?.error || `Image upload failed (HTTP ${res.status}).`);
+  }
+
+  if (!json.url || typeof json.url !== 'string') {
+    throw new Error('Upload succeeded but server did not return a valid image URL.');
+  }
+
+  return json.url;
 }
 
-function MediaDropzone({ label, value, onChange, hint = 'PNG, JPG, or WebP (max 12MB)', aspect = '16/10', round = false, fallbackInitials = '' }) {
+function getInitialsFromText(text = '') {
+  const parts = String(text).trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function MediaDropzone({
+  label,
+  alt = 'Uploaded Media',
+  value,
+  onChange,
+  hint = 'PNG, JPG, or WebP (max 12MB)',
+  aspect = '16/10',
+  round = false,
+  fallbackInitials = '',
+}) {
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState(null);
+  const [imgStatus, setImgStatus] = useState('idle'); // 'idle' | 'loading' | 'loaded' | 'error'
+
+  const resolvedSrc = resolveMediaUrl(value);
+
+  useEffect(() => {
+    if (!resolvedSrc) {
+      setImgStatus('idle');
+      return;
+    }
+    setImgStatus('loading');
+  }, [resolvedSrc]);
 
   const handleFile = async (file) => {
     if (!file) return;
     setUploading(true);
+    setUploadError(null);
     try {
       const url = await uploadMediaFile(file);
-      if (url) onChange(url);
+      onChange(url);
+    } catch (err) {
+      setUploadError(err?.message || 'Failed to upload image. Please try again.');
     } finally {
       setUploading(false);
     }
   };
+
+  const showValidImage = Boolean(resolvedSrc) && imgStatus !== 'error';
 
   return (
     <div className="space-y-2">
@@ -91,24 +156,26 @@ function MediaDropzone({ label, value, onChange, hint = 'PNG, JPG, or WebP (max 
           if (f) handleFile(f);
         }}
         style={{
-          border: `1.5px dashed ${dragging ? '#e1dcc9' : 'rgba(225, 220, 201, 0.3)'}`,
+          border: `1.5px dashed ${uploadError ? 'rgba(244, 63, 94, 0.65)' : dragging ? '#e1dcc9' : 'rgba(225, 220, 201, 0.3)'}`,
           background: dragging ? 'rgba(225, 220, 201, 0.08)' : '#0d0906',
           borderRadius: '0.85rem',
-          padding: '0.75rem',
+          padding: '0.85rem',
           display: 'flex',
           alignItems: 'center',
-          gap: '0.9rem',
+          gap: '1rem',
           flexWrap: 'wrap',
         }}
       >
         <div
+          className={`cms-media-preview ${round ? 'cms-media-preview--round rounded-full' : ''}`}
           style={{
-            width: round ? '64px' : '96px',
-            height: '64px',
+            position: 'relative',
+            width: round ? '72px' : '104px',
+            height: round ? '72px' : '68px',
             borderRadius: round ? '9999px' : '0.65rem',
             overflow: 'hidden',
-            background: '#1f150c',
-            border: '1px solid rgba(225, 220, 201, 0.25)',
+            background: 'linear-gradient(135deg, #2b1d10 0%, #160e07 100%)',
+            border: `1.5px solid ${imgStatus === 'error' ? 'rgba(244, 63, 94, 0.55)' : 'rgba(225, 220, 201, 0.32)'}`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -116,37 +183,80 @@ function MediaDropzone({ label, value, onChange, hint = 'PNG, JPG, or WebP (max 
             aspectRatio: round ? '1/1' : aspect,
           }}
         >
-          {value ? (
+          {showValidImage && (
             <img
-              src={value}
-              alt="Preview"
+              key={resolvedSrc}
+              src={resolvedSrc}
+              alt={alt}
+              onLoad={() => setImgStatus('loaded')}
+              onError={() => setImgStatus('error')}
+              className={round ? 'w-full h-full object-cover rounded-full' : 'w-full h-full object-cover'}
               style={{
                 width: '100%',
                 height: '100%',
                 objectFit: 'cover',
                 borderRadius: round ? '9999px' : '0.55rem',
+                display: 'block',
+                opacity: imgStatus === 'loading' ? 0 : 1,
+                transition: 'opacity 0.2s ease',
               }}
             />
-          ) : fallbackInitials ? (
-            <span style={{ color: '#e1dcc9', fontWeight: 700, fontSize: '1rem' }}>{fallbackInitials}</span>
-          ) : (
-            <ImageIcon className="w-5 h-5 text-[#e1dcc9]/50" />
+          )}
+
+          {/* Placeholder / Loading / Error state — high contrast, never clipped text */}
+          {(!resolvedSrc || imgStatus === 'loading' || imgStatus === 'error') && (
+            <div
+              aria-hidden={showValidImage && imgStatus === 'loaded'}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#f5f0e6',
+                userSelect: 'none',
+              }}
+              title={imgStatus === 'error' ? 'Unable to load image preview from URL' : alt}
+            >
+              {uploading || imgStatus === 'loading' ? (
+                <Loader2 size={20} style={{ color: '#e1dcc9' }} />
+              ) : fallbackInitials ? (
+                <span
+                  style={{
+                    color: '#f5f0e6',
+                    fontWeight: 800,
+                    fontSize: round ? '1.05rem' : '0.95rem',
+                    letterSpacing: '0.04em',
+                    lineHeight: 1,
+                  }}
+                >
+                  {fallbackInitials}
+                </span>
+              ) : round ? (
+                <User size={24} strokeWidth={2} style={{ color: '#e1dcc9' }} />
+              ) : (
+                <ImageIcon size={22} strokeWidth={1.9} style={{ color: '#e1dcc9' }} />
+              )}
+            </div>
           )}
         </div>
 
         <div style={{ flex: 1, minWidth: '180px' }}>
           <input
             type="text"
-            placeholder="https://... or /assets/... or drop image here"
+            placeholder="https://... or /api/uploads/... or /assets/..."
             value={value || ''}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => {
+              setUploadError(null);
+              onChange(e.target.value);
+            }}
             className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white text-xs"
           />
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.45rem', flexWrap: 'wrap' }}>
             <label
               style={{
                 margin: 0,
-                cursor: 'pointer',
+                cursor: uploading ? 'wait' : 'pointer',
                 padding: '0.38rem 0.75rem',
                 borderRadius: '0.5rem',
                 background: '#e1dcc9',
@@ -156,12 +266,14 @@ function MediaDropzone({ label, value, onChange, hint = 'PNG, JPG, or WebP (max 
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
+                opacity: uploading ? 0.7 : 1,
               }}
             >
               <Upload size={12} />
               <span>{uploading ? 'Uploading...' : value ? 'Replace Image' : 'Upload Image'}</span>
               <input
                 type="file"
+                disabled={uploading}
                 accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
                 style={{ display: 'none' }}
                 onChange={(e) => {
@@ -174,7 +286,10 @@ function MediaDropzone({ label, value, onChange, hint = 'PNG, JPG, or WebP (max 
             {value && (
               <button
                 type="button"
-                onClick={() => onChange('')}
+                onClick={() => {
+                  setUploadError(null);
+                  onChange('');
+                }}
                 style={{
                   padding: '0.38rem 0.65rem',
                   borderRadius: '0.5rem',
@@ -189,8 +304,50 @@ function MediaDropzone({ label, value, onChange, hint = 'PNG, JPG, or WebP (max 
                 <span>Remove</span>
               </button>
             )}
-            <span style={{ fontSize: '0.68rem', color: 'rgba(225, 220, 201, 0.55)' }}>{hint}</span>
+            <span style={{ fontSize: '0.68rem', color: 'rgba(225, 220, 201, 0.65)' }}>{hint}</span>
           </div>
+
+          {uploadError && (
+            <div
+              role="alert"
+              style={{
+                marginTop: '0.5rem',
+                padding: '0.45rem 0.65rem',
+                borderRadius: '0.5rem',
+                background: 'rgba(244, 63, 94, 0.16)',
+                border: '1px solid rgba(244, 63, 94, 0.4)',
+                color: '#fecdd3',
+                fontSize: '0.73rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+              }}
+            >
+              <AlertCircle size={14} style={{ flexShrink: 0, color: '#fb7185' }} />
+              <span>{uploadError}</span>
+            </div>
+          )}
+
+          {!uploadError && resolvedSrc && imgStatus === 'error' && (
+            <div
+              role="status"
+              style={{
+                marginTop: '0.5rem',
+                padding: '0.4rem 0.65rem',
+                borderRadius: '0.5rem',
+                background: 'rgba(245, 158, 11, 0.14)',
+                border: '1px solid rgba(245, 158, 11, 0.38)',
+                color: '#fde68a',
+                fontSize: '0.72rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+              }}
+            >
+              <AlertCircle size={13} style={{ flexShrink: 0, color: '#fbbf24' }} />
+              <span>Image at this path could not be loaded. Re-upload an image or verify the URL.</span>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -302,7 +459,11 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
         .cms-editor-root > div:last-child button:hover { background: #4338ca; }
         .cms-editor-root > div:nth-of-type(2):not(:last-child) { background: #fff; border: 1px solid #e5e7eb; border-radius: 1.25rem; padding: 1.75rem; display: flex; flex-direction: column; gap: 1.25rem; }
         .cms-editor-root .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; width: 100%; }
-        .cms-editor-root img { width: 56px; height: 56px; object-fit: cover; border-radius: 0.75rem; flex-shrink: 0; }
+        .cms-editor-root img:not(.object-cover) { width: 56px; height: 56px; object-fit: cover; border-radius: 0.75rem; flex-shrink: 0; }
+        .cms-editor-root .w-full { width: 100% !important; }
+        .cms-editor-root .h-full { height: 100% !important; }
+        .cms-editor-root .object-cover { object-fit: cover !important; }
+        .cms-editor-root .rounded-full { border-radius: 9999px !important; }
         .cms-editor-root .space-y-6 { display: flex; flex-direction: column; gap: 1.25rem; width: 100%; }
         .cms-editor-root .space-y-4 { display: flex; flex-direction: column; gap: 1rem; width: 100%; }
         .cms-editor-root .space-y-3 { display: flex; flex-direction: column; gap: 0.75rem; width: 100%; }
@@ -515,33 +676,12 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
             </div>
           </div>
 
-          <div>
-            <label className="block text-[#e1dcc9] uppercase mb-2">Brand Logo Image (Upload or URL)</label>
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-              <input
-                type="text"
-                placeholder="https://... or upload"
-                value={brand.logoUrl || ''}
-                onChange={(e) => updateSectionField('brand', 'logoUrl', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
-              />
-              <label style={{ margin: 0, cursor: 'pointer', padding: '0.65rem 1rem', borderRadius: '0.75rem', background: '#4f46e5', color: '#fff', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
-                Upload
-                <input
-                  type="file"
-                  accept="image/*"
-                  style={{ display: 'none' }}
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (!f) return;
-                    const r = new FileReader();
-                    r.onload = () => updateSectionField('brand', 'logoUrl', r.result);
-                    r.readAsDataURL(f);
-                  }}
-                />
-              </label>
-            </div>
-          </div>
+          <MediaDropzone
+            label="Brand Logo Image (Upload or URL)"
+            alt="Brand Logo"
+            value={brand.logoUrl || ''}
+            onChange={(url) => updateSectionField('brand', 'logoUrl', url)}
+          />
 
           <div>
             <label className="block text-[#e1dcc9] uppercase mb-2">Footer Copyright Statement</label>
@@ -848,10 +988,20 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               <label className="block text-[#e1dcc9] uppercase mb-2">Founder Name</label>
               <input
                 type="text"
-                value={about.founder?.name || about.founderName || ''}
+                value={about.founder?.name ?? about.founderName ?? ''}
                 onChange={(e) => {
-                  updateSectionField('about', 'founderName', e.target.value);
-                  updateSectionField('about', 'founder', { ...(about.founder || {}), name: e.target.value });
+                  const val = e.target.value;
+                  setCmsData(prev => ({
+                    ...prev,
+                    about: {
+                      ...(prev?.about || {}),
+                      founderName: val,
+                      founder: {
+                        ...(prev?.about?.founder || DEFAULT_CMS_DATA.about.founder),
+                        name: val,
+                      },
+                    },
+                  }));
                 }}
                 className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
               />
@@ -860,10 +1010,20 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               <label className="block text-[#e1dcc9] uppercase mb-2">Founder Role Title</label>
               <input
                 type="text"
-                value={about.founder?.role || about.founderRole || ''}
+                value={about.founder?.role ?? about.founderRole ?? ''}
                 onChange={(e) => {
-                  updateSectionField('about', 'founderRole', e.target.value);
-                  updateSectionField('about', 'founder', { ...(about.founder || {}), role: e.target.value });
+                  const val = e.target.value;
+                  setCmsData(prev => ({
+                    ...prev,
+                    about: {
+                      ...(prev?.about || {}),
+                      founderRole: val,
+                      founder: {
+                        ...(prev?.about?.founder || DEFAULT_CMS_DATA.about.founder),
+                        role: val,
+                      },
+                    },
+                  }));
                 }}
                 className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
               />
@@ -906,11 +1066,22 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
           <MediaDropzone
             label="Founder Portrait Avatar"
+            alt="Founder Portrait"
             round
-            value={about.founder?.avatar || about.founderImage || ''}
+            fallbackInitials={getInitialsFromText(about.founder?.name || about.founderName || 'Founder')}
+            value={about.founder?.avatar ?? about.founderImage ?? ''}
             onChange={(url) => {
-              updateSectionField('about', 'founderImage', url);
-              updateSectionField('about', 'founder', { ...(about.founder || {}), avatar: url });
+              setCmsData(prev => ({
+                ...prev,
+                about: {
+                  ...(prev?.about || {}),
+                  founderImage: url,
+                  founder: {
+                    ...(prev?.about?.founder || DEFAULT_CMS_DATA.about.founder),
+                    avatar: url,
+                  },
+                },
+              }));
             }}
           />
         </div>
@@ -1244,7 +1415,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <img
-                      src={member.image || '/assets/t3-img-1.webp'}
+                      src={resolveMediaUrl(member.image) || '/assets/t3-img-1.webp'}
                       alt={member.name}
                       className="w-10 h-10 rounded-xl object-cover border border-[#e1dcc9]/30"
                     />
@@ -1338,40 +1509,18 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   />
                 </div>
 
-                <div>
-                  <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Image URL / Path</label>
-                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                    <input
-                      type="text"
-                      value={member.image || ''}
-                      onChange={(e) => {
-                        const newMembers = [...team.members];
-                        newMembers[mIdx] = { ...newMembers[mIdx], image: e.target.value };
-                        updateSectionField('team', 'members', newMembers);
-                      }}
-                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white"
-                    />
-                    <label style={{ margin: 0, cursor: 'pointer', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', background: '#4f46e5', color: '#fff', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
-                      Upload
-                      <input
-                        type="file"
-                        accept="image/*"
-                        style={{ display: 'none' }}
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (!f) return;
-                          const r = new FileReader();
-                          r.onload = () => {
-                            const newMembers = [...team.members];
-                            newMembers[mIdx] = { ...newMembers[mIdx], image: r.result };
-                            updateSectionField('team', 'members', newMembers);
-                          };
-                          r.readAsDataURL(f);
-                        }}
-                      />
-                    </label>
-                  </div>
-                </div>
+                <MediaDropzone
+                  label="Architect Portrait Image"
+                  alt={member.name || 'Architect Portrait'}
+                  round
+                  fallbackInitials={getInitialsFromText(member.name)}
+                  value={member.image || ''}
+                  onChange={(url) => {
+                    const newMembers = [...team.members];
+                    newMembers[mIdx] = { ...newMembers[mIdx], image: url };
+                    updateSectionField('team', 'members', newMembers);
+                  }}
+                />
               </div>
             ))}
           </div>
@@ -1687,41 +1836,19 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-[#e1dcc9]"
                     />
                   </div>
-                  <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Image URL / Path (Upload or URL)</label>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={proj.image || ''}
-                        onChange={(e) => {
-                          const newItems = [...projects.items];
-                          newItems[pIdx] = { ...newItems[pIdx], image: e.target.value };
-                          updateSectionField('projects', 'items', newItems);
-                        }}
-                        className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white"
-                      />
-                      <label className="cursor-pointer px-3 py-1.5 rounded-lg bg-[#e1dcc9] hover:bg-[#e1dcc9] text-[#0a0a0a] font-bold text-xs whitespace-nowrap">
-                        Upload
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (!f) return;
-                            const r = new FileReader();
-                            r.onload = () => {
-                              const newItems = [...projects.items];
-                              newItems[pIdx] = { ...newItems[pIdx], image: r.result };
-                              updateSectionField('projects', 'items', newItems);
-                            };
-                            r.readAsDataURL(f);
-                          }}
-                        />
-                      </label>
-                    </div>
-                  </div>
                 </div>
+
+                <MediaDropzone
+                  label="Project Cover Artwork"
+                  alt={proj.title || 'Project Cover'}
+                  value={proj.image || ''}
+                  aspect="4/5"
+                  onChange={(url) => {
+                    const newItems = [...projects.items];
+                    newItems[pIdx] = { ...newItems[pIdx], image: url };
+                    updateSectionField('projects', 'items', newItems);
+                  }}
+                />
 
                 <div>
                   <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Description</label>
@@ -2138,31 +2265,13 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-mono text-[#e1dcc9]">Favicon URL / Upload Image</label>
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                <input
-                  type="text"
-                  placeholder="/favicon.ico"
-                  value={cmsData?.settings?.favicon || ''}
-                  onChange={e => updateSectionField('settings', 'favicon', e.target.value)}
-                  className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-xs text-white"
-                />
-                <label style={{ margin: 0, cursor: 'pointer', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', background: '#4f46e5', color: '#fff', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
-                  Upload
-                  <input
-                    type="file"
-                    accept="image/*,.ico"
-                    style={{ display: 'none' }}
-                    onChange={e => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = () => updateSectionField('settings', 'favicon', reader.result);
-                      reader.readAsDataURL(file);
-                    }}
-                  />
-                </label>
-              </div>
+              <MediaDropzone
+                label="Favicon URL / Upload Image"
+                alt="Site Favicon"
+                hint="ICO, PNG, or SVG"
+                value={cmsData?.settings?.favicon || ''}
+                onChange={url => updateSectionField('settings', 'favicon', url)}
+              />
             </div>
             <div className="space-y-1.5 md:col-span-2">
               <label className="text-xs font-mono text-[#e1dcc9]">Meta Description (SEO)</label>
@@ -2443,12 +2552,16 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                           const f = e.target.files?.[0];
                           if (!f) return;
                           e.target.value = '';
-                          const url = await uploadMediaFile(f);
-                          if (!url) return;
-                          const updated = [...postsList];
-                          const prevGallery = Array.isArray(updated[idx].gallery) ? updated[idx].gallery : [];
-                          updated[idx] = { ...updated[idx], gallery: [...prevGallery, url] };
-                          setCmsData(prev => ({ ...prev, posts: updated }));
+                          try {
+                            const url = await uploadMediaFile(f);
+                            if (!url) return;
+                            const updated = [...postsList];
+                            const prevGallery = Array.isArray(updated[idx].gallery) ? updated[idx].gallery : [];
+                            updated[idx] = { ...updated[idx], gallery: [...prevGallery, url] };
+                            setCmsData(prev => ({ ...prev, posts: updated }));
+                          } catch (err) {
+                            window.alert(err?.message || 'Failed to upload gallery image.');
+                          }
                         }}
                       />
                     </label>
@@ -2457,7 +2570,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
                       {post.gallery.map((gUrl, gIdx) => (
                         <div key={gIdx} style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#000', padding: '0.35rem', borderRadius: '0.65rem', border: '1px solid rgba(225,220,201,0.2)' }}>
-                          <img src={gUrl} alt={`Gallery ${gIdx + 1}`} style={{ width: '56px', height: '42px', objectFit: 'cover', borderRadius: '0.4rem' }} />
+                          <img src={resolveMediaUrl(gUrl)} alt={`Gallery ${gIdx + 1}`} style={{ width: '56px', height: '42px', objectFit: 'cover', borderRadius: '0.4rem' }} />
                           <button
                             type="button"
                             onClick={() => {

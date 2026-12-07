@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import CircularText from '../components/bits/CircularText.jsx';
 import { testimonials as defaulttestimonials } from '../data/content.js';
 import { useCms } from '../context/CmsContext.jsx';
+import { resolveMediaUrl } from '../config/api.js';
 
 function getInitials(name = '') {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
@@ -38,7 +39,8 @@ export default function Testimonials() {
     setI(v => (v + d + testimonials.length) % testimonials.length);
   };
 
-  const hasValidAvatar = Boolean(t?.avatar && String(t.avatar).trim() && !imgErrors[safeIdx]);
+  const resolvedAvatar = resolveMediaUrl(t?.avatar);
+  const hasValidAvatar = Boolean(resolvedAvatar && !imgErrors[`${safeIdx}-${resolvedAvatar}`]);
   const roleSubtitle = [t?.role, t?.company].filter(Boolean).join(t?.role && t?.company ? ' at ' : '');
 
   return (
@@ -76,10 +78,10 @@ export default function Testimonials() {
               >
                 {hasValidAvatar ? (
                   <img
-                    src={t.avatar}
+                    src={resolvedAvatar}
                     alt={t.name || 'Reviewer'}
                     className="testimonials__avatar"
-                    onError={() => setImgErrors(prev => ({ ...prev, [safeIdx]: true }))}
+                    onError={() => setImgErrors(prev => ({ ...prev, [`${safeIdx}-${resolvedAvatar}`]: true }))}
                     style={{
                       width: '100%',
                       height: '100%',

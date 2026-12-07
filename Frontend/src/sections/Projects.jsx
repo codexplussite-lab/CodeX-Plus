@@ -4,6 +4,7 @@ import { useGSAP } from '@gsap/react';
 import Visual from '../components/Visual.jsx';
 import { projects as defaultprojects } from '../data/content.js';
 import { useCms } from '../context/CmsContext.jsx';
+import { resolveMediaUrl } from '../config/api.js';
 
 // Desktop: the section pins and the cards travel sideways as you scroll.
 // Mobile / reduced motion: a plain swipeable row.
@@ -66,7 +67,7 @@ export default function Projects() {
             <div className="project__media">
               <div className="project__img">
                 {p.image ? (
-                  <img src={p.image} alt={p.title} className="visual" style={{ objectFit: 'cover', width: '100%', height: '100%' }} />
+                  <img src={resolveMediaUrl(p.image)} alt={p.title} className="visual" style={{ objectFit: 'cover', width: '100%', height: '100%' }} />
                 ) : (
                   <Visual seed={i + 2} />
                 )}
