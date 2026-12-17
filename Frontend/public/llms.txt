@@ -1,0 +1,41 @@
+# CODEXplus
+
+> CODEXplus is a software house in Karachi, Pakistan building custom web & mobile apps, AI/LLM systems, SaaS/ERP, Arduino/IoT, UI/UX, and SEO/GEO/AEO growth for clients worldwide.
+
+CODEXplus (also written CODEX+ or Codex Plus) is a full-stack software house and digital agency headquartered in Karachi, Sindh, Pakistan, founded by Syed Muhammad Jawwad Abbas Rizvi (CEO). It serves startups, SMEs and enterprises in Pakistan and internationally.
+
+## Services
+
+- **Web, Mobile & Custom Software**: Full-stack web and mobile engineering, deterministic AI orchestration, and embedded Arduino/IoT systems built for production reliability.
+- **Brand Identity & Product UI/UX**: Conversion-engineered product UX, design token libraries, and distinct visual identities built for modern software brands.
+- **Video, Motion & Keynote Production**: High-impact SaaS product films, 3D motion graphics, and short-form social video production tailored for conversion.
+- **Social Media & Performance Marketing**: Full-funnel paid acquisition, creative experimentation, and social growth analytics driving measurable pipeline.
+- **SEO, GEO & AEO Optimization**: Unified technical SEO, Answer Engine Optimization, and Generative Engine Optimization for human and AI search discovery.
+- **B2B Sales, Lead Gen & CRM Systems**: Predictable B2B outbound pipelines, CRM workflow automation, and conversion funnel engineering.
+
+## FAQ
+
+### What services does CODEXplus provide?
+CODEXplus is a full-service software house and digital agency providing custom web and mobile app development, SaaS/ERP software, AI/LLM integrations, Arduino/IoT prototyping, UI/UX and brand design, video production, performance marketing, SEO/GEO/AEO optimization, and B2B CRM growth systems for clients in Karachi and worldwide.
+
+### What technology stack does CODEXplus use for software, AI, and IoT projects?
+CODEXplus builds production applications using Next.js, React, TypeScript, Node.js, Python, React Native, Flutter, PostgreSQL, and cloud edge infrastructure, alongside deterministic multi-agent LLM pipelines (RAG, structured tool calling) and Arduino/ESP32 embedded IoT hardware prototyping.
+
+### How long does a typical software or digital project take at CODEXplus?
+Focused websites, brand systems, and SEO/GEO sprints typically launch in 2 to 4 weeks, while custom full-stack web or mobile platforms and AI workflow systems run 4 to 8+ weeks in weekly staging milestones.
+
+### How does CODEXplus structure pricing and engagement models?
+CODEXplus offers fixed-scope milestone projects, rapid launch sprints, and dedicated monthly engineering or growth retainers tailored to your roadmap. Every engagement begins with a free technical scoping call so you pay only for clear deliverables.
+
+### How does CODEXplus optimize websites for SEO, GEO, and AEO?
+CODEXplus combines Core Web Vitals performance engineering and structured schema markup (Technical SEO) with answer-first Q&A formatting for featured snippets (AEO) and unambiguous entity/citation structuring so ChatGPT, Perplexity, and Gemini accurately recommend your brand (GEO).
+
+### Does CODEXplus provide post-launch support, maintenance, and SLA retainers?
+Yes—CODEXplus provides ongoing SLA-backed monitoring, security patching, feature iterations, campaign management, and technical/SEO retainers after launch. Reach our team at info@codexplus.site or +92-3253315524 to get started.
+
+## Contact
+
+- Website: https://codexplus.site/
+- Email: info@codexplus.site
+- Phone: +92-325-3315524
+- Location: Karachi, Sindh, Pakistan
