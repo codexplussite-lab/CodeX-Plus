@@ -1,12 +1,27 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app';
+import { getAdminToken } from './helpers';
 
 describe('Contact Inquiries API', () => {
   const app = createApp();
 
-  it('GET /api/contact should return list of inquiries', async () => {
+  it('GET /api/contact should reject requests without an admin token', async () => {
     const res = await request(app).get('/api/contact');
+    expect(res.status).toBe(401);
+    expect(res.body.success).toBe(false);
+  });
+
+  it('PATCH and DELETE /api/contact/:id should reject requests without an admin token', async () => {
+    const patchRes = await request(app).patch('/api/contact/inq_demo_1').send({ status: 'closed' });
+    expect(patchRes.status).toBe(401);
+    const deleteRes = await request(app).delete('/api/contact/inq_demo_1');
+    expect(deleteRes.status).toBe(401);
+  });
+
+  it('GET /api/contact should return list of inquiries for an admin', async () => {
+    const token = await getAdminToken(app);
+    const res = await request(app).get('/api/contact').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(Array.isArray(res.body.data)).toBe(true);

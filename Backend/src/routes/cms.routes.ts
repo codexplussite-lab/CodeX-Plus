@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { storage } from '../db/storage';
+import { requireAdmin } from '../security/adminAuth';
 
 const router = Router();
 
@@ -18,7 +19,7 @@ router.get('/', async (_req: Request, res: Response) => {
 });
 
 // PUT /api/cms - Update & publish CMS content
-router.put('/', async (req: Request, res: Response) => {
+router.put('/', requireAdmin, async (req: Request, res: Response) => {
   const content = req.body as Record<string, unknown>;
   if (!content || typeof content !== 'object' || Array.isArray(content) || Object.keys(content).length === 0) {
     res.status(400).json({

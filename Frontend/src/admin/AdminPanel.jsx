@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import AdminLogin from './AdminLogin';
 import { useCms } from '../context/CmsContext';
+import { adminHeaders, clearAdminToken } from '../config/api';
 
 export default function AdminPanel({ onBackToSite }) {
   const [user, setUser] = useState(null);
@@ -56,14 +57,25 @@ export default function AdminPanel({ onBackToSite }) {
     }
   }, [cmsContent]);
 
+  const signOut = () => {
+    clearAdminToken();
+    setUser(null);
+  };
+
   const loadBackendData = async () => {
     setLoadingData(true);
     try {
       const [statsRes, inqRes, subRes] = await Promise.all([
         fetch('/api/stats').catch(() => null),
-        fetch('/api/contact').catch(() => null),
-        fetch('/api/newsletter').catch(() => null),
+        fetch('/api/contact', { headers: adminHeaders() }).catch(() => null),
+        fetch('/api/newsletter', { headers: adminHeaders() }).catch(() => null),
       ]);
+
+      // Session expired or invalid: send the admin back to the login screen
+      if (inqRes?.status === 401 || subRes?.status === 401) {
+        signOut();
+        return;
+      }
 
       if (statsRes?.ok) {
         const sJson = await statsRes.json();
@@ -100,6 +112,8 @@ export default function AdminPanel({ onBackToSite }) {
       if (res && res.success !== false) {
         await refreshContent();
         setAlert({ type: 'success', text: 'CODEX+ live website content published & cache revalidated!' });
+      } else if (res?.status === 401) {
+        signOut();
       } else {
         setAlert({ type: 'error', text: res?.error || 'Failed to publish CMS content.' });
       }
@@ -113,11 +127,16 @@ export default function AdminPanel({ onBackToSite }) {
 
   const handleUpdateInquiryStatus = async (id, status) => {
     try {
-      await fetch(`/api/contact/${id}`, {
+      const res = await fetch(`/api/contact/${id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: adminHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ status }),
       }).catch(() => null);
+
+      if (res?.status === 401) {
+        signOut();
+        return;
+      }
 
       setInquiries(prev => prev.map(item => item.id === id ? { ...item, status } : item));
       setAlert({ type: 'success', text: `Inquiry status updated to ${status}.` });
@@ -206,7 +225,7 @@ export default function AdminPanel({ onBackToSite }) {
           </button>
 
           <button
-            onClick={() => setUser(null)}
+            onClick={signOut}
             style={{
               display: 'inline-flex',
               alignItems: 'center',

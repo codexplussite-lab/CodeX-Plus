@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as defaultData from '../data/content.js';
-import { apiUrl } from '../config/api';
+import { apiUrl, adminHeaders } from '../config/api';
 
 export function parseStatMetric(stat, fallbackStat = {}) {
   if (!stat || typeof stat !== 'object') {
@@ -253,7 +253,7 @@ export function CmsProvider({ children }) {
       setContent(normalizedNew);
       const res = await fetch(apiUrl('/api/cms'), {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: adminHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(normalizedNew),
       });
       const json = await res.json().catch(() => null);
@@ -261,6 +261,7 @@ export function CmsProvider({ children }) {
         setContent(previousContent);
         return {
           success: false,
+          status: res.status,
           error: json?.message || json?.error || `Request failed with status ${res.status}`,
         };
       }

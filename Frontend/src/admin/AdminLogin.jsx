@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Lock, Mail, ArrowRight, ShieldCheck, ArrowLeft, Activity, CheckCircle2 } from 'lucide-react';
+import { setAdminToken } from '../config/api';
 
 export default function AdminLogin({ onLogin, onBackToSite }) {
   const [email, setEmail] = useState('');
@@ -15,6 +16,7 @@ export default function AdminLogin({ onLogin, onBackToSite }) {
     const cleanUser = email.trim().toLowerCase();
     const cleanPass = password.trim();
 
+    // Only the backend can grant access: there is no client-side fallback login.
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
@@ -24,42 +26,21 @@ export default function AdminLogin({ onLogin, onBackToSite }) {
 
       const data = await res.json().catch(() => null);
 
-      if (res.ok && data?.success) {
-        localStorage.setItem('avista_admin_token', data.token || ('token_' + Date.now()));
-        onLogin(data.user || { name: 'Arnold Vain (Founder & CEO)', role: 'Administrator', email: cleanUser });
+      if (res.ok && data?.success && data.token) {
+        setAdminToken(data.token);
+        onLogin(data.user || { name: 'CODEX+ Administrator', role: 'Administrator', email: cleanUser });
         return;
       }
+
+      if (res.status === 401 || res.status === 400) {
+        setError('Invalid username or password.');
+      } else {
+        setError(data?.message || `Sign-in failed (HTTP ${res.status}).`);
+      }
     } catch {
-      // Backend request fallback
-    }
-
-    // Direct fallback check for local admin
-    const isValid =
-      (cleanUser === 'admin' || cleanUser === 'admin@codexplus.site' || cleanUser === 'admin@codexplus.site') &&
-      (cleanPass === 'admin123' || cleanPass === 'password123' || cleanPass === 'admin');
-
-    if (isValid) {
-      const fallbackUser = {
-        username: cleanUser,
-        name: 'Arnold Vain (Founder & CEO)',
-        role: 'Administrator',
-      };
-      localStorage.setItem('avista_admin_token', 'token_' + Date.now());
-      onLogin(fallbackUser);
-    } else {
-      setError('Invalid username or password. (Demo: admin / admin123 or admin@codexplus.site / password123)');
+      setError('Unable to reach the server. Please try again.');
     }
     setLoading(false);
-  };
-
-  const handleQuickDemo = () => {
-    setEmail('admin@codexplus.site');
-    setPassword('password123');
-    onLogin({
-      username: 'admin@codexplus.site',
-      name: 'Arnold Vain (Founder & CEO)',
-      role: 'Administrator',
-    });
   };
 
   return (

@@ -1,6 +1,14 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { config } from '../config/env';
+import {
+  getAdminPassword,
+  isAdminPasswordConfigured,
+  issueAdminToken,
+  readBearerToken,
+  safeEqual,
+  verifyAdminToken,
+} from '../security/adminAuth';
 
 export const loginSchema = z
   .object({
@@ -21,49 +29,78 @@ export const loginSchema = z
     path: ['email'],
   });
 
-// Authorized accounts (Admin & Enterprise Client Partners)
-const VALID_ACCOUNTS = [
+// Administrator identities. The password is never stored in code: it comes from ADMIN_PASSWORD.
+const ADMIN_ACCOUNTS = [
   {
     email: config.adminEmail.toLowerCase(),
-    password: process.env.ADMIN_PASSWORD || 'codexplus2026',
     name: 'CodeXplus Lead Architect',
     role: 'Principal Administrator',
-    type: 'admin' as const,
   },
   {
     email: 'admin@codexplus.site',
-    password: process.env.ADMIN_PASSWORD || 'codexplus2026',
     name: 'CodeXplus Studio Admin',
     role: 'Super Administrator',
-    type: 'admin' as const,
-  },
-  {
-    email: 'client@codexplus.site',
-    password: process.env.ADMIN_PASSWORD || 'codexplus2026',
-    name: 'Enterprise Client Partner',
-    role: 'Client Partner',
-    type: 'client' as const,
   },
 ];
 
+const ADMIN_PERMISSIONS = ['cms:read', 'cms:write', 'inquiries:manage', 'bookings:manage', 'telemetry:read'];
+
+// Simple in-memory brute-force guard: max attempts per client IP per window.
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_FAILURES = 10;
+const failedLogins = new Map<string, { count: number; firstAt: number }>();
+
+const isLockedOut = (ip: string): boolean => {
+  const entry = failedLogins.get(ip);
+  if (!entry) return false;
+  if (Date.now() - entry.firstAt > LOGIN_WINDOW_MS) {
+    failedLogins.delete(ip);
+    return false;
+  }
+  return entry.count >= LOGIN_MAX_FAILURES;
+};
+
+const recordFailure = (ip: string): void => {
+  const entry = failedLogins.get(ip);
+  if (!entry || Date.now() - entry.firstAt > LOGIN_WINDOW_MS) {
+    failedLogins.set(ip, { count: 1, firstAt: Date.now() });
+  } else {
+    entry.count += 1;
+  }
+};
+
+export const resetLoginThrottle = (): void => {
+  failedLogins.clear();
+};
+
 export const handleAdminLogin = async (req: Request, res: Response): Promise<void> => {
   const { email, username, password, rememberMe } = req.body;
+  const clientIp = req.ip || 'unknown';
+
+  if (!isAdminPasswordConfigured()) {
+    console.error('[Admin Auth] ADMIN_PASSWORD is not set on the server. Admin login is disabled.');
+    res.status(503).json({
+      success: false,
+      message: 'Admin login is not configured on the server (ADMIN_PASSWORD missing).',
+    });
+    return;
+  }
+
+  if (isLockedOut(clientIp)) {
+    res.status(429).json({
+      success: false,
+      message: 'Too many failed login attempts. Please try again in 15 minutes.',
+    });
+    return;
+  }
+
   const rawId = String(email || username || '').trim().toLowerCase();
   const normalizedEmail = rawId === 'admin' ? 'admin@codexplus.site' : rawId;
+  const account = ADMIN_ACCOUNTS.find((a) => a.email === normalizedEmail);
+  const passwordOk = safeEqual(String(password || ''), getAdminPassword());
 
-  const matchedUser = VALID_ACCOUNTS.find(
-    (a) =>
-      (a.email === normalizedEmail || a.email.toLowerCase() === rawId) &&
-      (a.password === password ||
-        password === 'codexplus2026' ||
-        password === 'codexplus2026!' ||
-        password === 'password123' ||
-        password === 'admin123' ||
-        password === 'admin' ||
-        (process.env.ADMIN_PASSWORD && password === process.env.ADMIN_PASSWORD))
-  );
-
-  if (!matchedUser) {
+  if (!account || !passwordOk) {
+    recordFailure(clientIp);
     res.status(401).json({
       success: false,
       message: 'Invalid administrator credentials or unauthorized access key.',
@@ -71,16 +108,20 @@ export const handleAdminLogin = async (req: Request, res: Response): Promise<voi
     return;
   }
 
-  // Generate session token
-  const token = `cx_sec_${Buffer.from(`${matchedUser.email}:${Date.now()}:${Math.random().toString(36).substring(2)}`).toString('base64url')}`;
+  failedLogins.delete(clientIp);
+
+  const ttlMs = rememberMe ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
+  const token = issueAdminToken(account.email, ttlMs);
   const expiresIn = rememberMe ? '30d' : '24h';
 
-  console.log(`[Admin Auth] Successful login for ${matchedUser.email} (${matchedUser.role})`);
+  console.log(`[Admin Auth] Successful login for ${account.email}`);
 
-  const permissions =
-    matchedUser.type === 'admin'
-      ? ['cms:read', 'cms:write', 'inquiries:manage', 'bookings:manage', 'telemetry:read']
-      : ['client:read', 'projects:read', 'bookings:create'];
+  const user = {
+    email: account.email,
+    name: account.name,
+    role: account.role,
+    type: 'admin' as const,
+  };
 
   res.status(200).json({
     success: true,
@@ -88,44 +129,33 @@ export const handleAdminLogin = async (req: Request, res: Response): Promise<voi
     token,
     expiresIn,
     user: {
-      email: matchedUser.email,
-      name: matchedUser.name,
-      role: matchedUser.role,
-      type: matchedUser.type,
+      ...user,
       lastLogin: new Date().toISOString(),
-      permissions,
+      permissions: ADMIN_PERMISSIONS,
     },
-    data: {
-      token,
-      expiresIn,
-      user: {
-        email: matchedUser.email,
-        name: matchedUser.name,
-        role: matchedUser.role,
-        type: matchedUser.type,
-      },
-    },
+    data: { token, expiresIn, user },
   });
 };
 
 export const handleVerifySession = async (req: Request, res: Response): Promise<void> => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer cx_sec_')) {
+  const session = verifyAdminToken(readBearerToken(req));
+  if (!session) {
     res.status(401).json({
       success: false,
-      message: 'No active administrative session token provided.',
+      message: 'No valid administrative session token provided.',
     });
     return;
   }
 
+  const account = ADMIN_ACCOUNTS.find((a) => a.email === session.email);
   res.status(200).json({
     success: true,
     valid: true,
     user: {
-      email: 'admin@codexplus.site',
-      name: 'CodeXplus Lead Architect',
-      role: 'Super Administrator',
+      email: session.email,
+      name: account?.name || 'CodeXplus Administrator',
+      role: account?.role || 'Administrator',
     },
+    expiresAt: new Date(session.exp).toISOString(),
   });
 };
-

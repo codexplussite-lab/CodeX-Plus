@@ -37,7 +37,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { DEFAULT_CMS_DATA, normalizeHeroPills, parseStatMetric } from '../context/CmsContext';
-import { apiUrl, resolveMediaUrl } from '../config/api';
+import { apiUrl, resolveMediaUrl, adminHeaders } from '../config/api';
 
 const ALLOWED_IMAGE_MIMES = [
   'image/png',
@@ -76,7 +76,7 @@ async function uploadMediaFile(file) {
   try {
     res = await fetch(apiUrl('/api/upload'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: adminHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ dataUrl, filename: file.name }),
     });
   } catch {

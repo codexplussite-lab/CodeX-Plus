@@ -20,6 +20,9 @@ import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
 export const createApp = (): Application => {
   const app = express();
 
+  // Behind nginx on the VPS: use X-Forwarded-For from the local proxy for req.ip
+  app.set('trust proxy', 'loopback');
+
   // Security headers (crossOriginResourcePolicy: 'cross-origin' so /api/uploads images render across ports/origins)
   app.use(
     helmet({
@@ -37,7 +40,7 @@ export const createApp = (): Application => {
         if (config.corsOrigins.includes('*') || config.corsOrigins.includes(origin)) {
           return callback(null, true);
         }
-        return callback(null, true); // Dev-friendly fallback
+        return callback(null, false); // Unknown origins get no CORS headers
       },
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],

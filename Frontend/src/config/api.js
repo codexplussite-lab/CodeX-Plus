@@ -51,4 +51,36 @@ export const resolveMediaUrl = (src) => {
   return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
 };
 
-export default { API_BASE_URL, apiUrl, resolveMediaUrl };
+/**
+ * Admin session token (issued by POST /api/auth/login, verified by the backend on every admin request).
+ */
+const ADMIN_TOKEN_KEY = 'codexplus_admin_token';
+const LEGACY_ADMIN_TOKEN_KEY = 'avista_admin_token';
+
+const safeStorage = () => {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+};
+
+export const getAdminToken = () => safeStorage()?.getItem(ADMIN_TOKEN_KEY) || '';
+
+export const setAdminToken = (token) => {
+  const store = safeStorage();
+  if (!store) return;
+  store.removeItem(LEGACY_ADMIN_TOKEN_KEY);
+  if (token) store.setItem(ADMIN_TOKEN_KEY, token);
+  else store.removeItem(ADMIN_TOKEN_KEY);
+};
+
+export const clearAdminToken = () => setAdminToken('');
+
+/** Headers for admin-only API calls: adds `Authorization: Bearer <token>` when signed in. */
+export const adminHeaders = (extra = {}) => {
+  const token = getAdminToken();
+  return token ? { ...extra, Authorization: `Bearer ${token}` } : { ...extra };
+};
+
+export default { API_BASE_URL, apiUrl, resolveMediaUrl, getAdminToken, setAdminToken, clearAdminToken, adminHeaders };

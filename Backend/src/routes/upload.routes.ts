@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { storage } from '../db/storage';
+import { requireAdmin } from '../security/adminAuth';
 
 const router = Router();
 
@@ -139,7 +140,13 @@ export const handleServeMedia = async (req: Request, res: Response): Promise<voi
       return;
     }
 
+    if (media.mimeType === 'image/svg+xml') {
+      // SVG can carry scripts: never let it execute when opened directly.
+      res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+    }
+
     res.set({
+      'X-Content-Type-Options': 'nosniff',
       'Content-Type': media.mimeType,
       'Content-Length': String(media.data.length),
       'Cache-Control': 'public, max-age=2592000, immutable',
@@ -156,7 +163,7 @@ export const handleServeMedia = async (req: Request, res: Response): Promise<voi
   }
 };
 
-router.post('/', handleMediaUpload);
+router.post('/', requireAdmin, handleMediaUpload);
 router.get('/:filename', handleServeMedia);
 
 export default router;

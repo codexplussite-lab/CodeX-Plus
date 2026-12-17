@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { storage } from '../db/storage';
+import { requireAdmin } from '../security/adminAuth';
 
 const router = Router();
 
@@ -17,7 +18,7 @@ router.post('/', async (req: Request, res: Response) => {
   });
 });
 
-router.get('/', async (_req: Request, res: Response) => {
+router.get('/', requireAdmin, async (_req: Request, res: Response) => {
   const rawSubs = typeof (storage as any).getSubscriptions === 'function'
     ? (storage as any).getSubscriptions()
     : ((storage as any).data?.subscriptions || []);

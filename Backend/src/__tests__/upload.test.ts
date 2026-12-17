@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app';
+import { getAdminToken } from './helpers';
 
 describe('Media Upload & Serving API', () => {
   const app = createApp();
@@ -9,8 +10,10 @@ describe('Media Upload & Serving API', () => {
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
   it('POST /api/upload should store image and GET /api/uploads/:filename should return HTTP 200 with image Content-Type and cross-origin headers', async () => {
+    const token = await getAdminToken(app);
     const res = await request(app)
       .post('/api/upload')
+      .set('Authorization', `Bearer ${token}`)
       .send({ dataUrl: tinyPngDataUrl, filename: 'founder-portrait.png' });
 
     expect(res.status).toBe(200);
@@ -33,8 +36,19 @@ describe('Media Upload & Serving API', () => {
   });
 
   it('POST /api/upload should reject invalid payloads with 400', async () => {
-    const res = await request(app).post('/api/upload').send({ dataUrl: 'not-a-data-url' });
+    const token = await getAdminToken(app);
+    const res = await request(app)
+      .post('/api/upload')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ dataUrl: 'not-a-data-url' });
     expect(res.status).toBe(400);
     expect(res.body.success).toBe(false);
+  });
+
+  it('POST /api/upload should reject uploads without an admin token', async () => {
+    const res = await request(app)
+      .post('/api/upload')
+      .send({ dataUrl: tinyPngDataUrl, filename: 'anon.png' });
+    expect(res.status).toBe(401);
   });
 });
