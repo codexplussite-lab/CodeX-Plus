@@ -1,37 +1,38 @@
-// Central Copy & Data for CODEXX PLUS Platform
+// Central Copy & Data for CODEXplus Platform
 // Populated directly from verified site data, database, and architectural copy.
 
 export const brand = {
-  name: 'CODEXX PLUS',
-  siteName: 'CODEXX PLUS',
+  name: 'CODEXplus',
+  siteName: 'CODEXplus',
   wordmark: 'CODEXX',
-  tagline: 'Next-Generation AI Innovation & Digital Solutions',
-  email: 'contact@codexplus.site',
-  primaryEmail: 'contact@codexplus.site',
-  phone: '+1 (415) 890-CODEX',
-  city: 'San Francisco, CA & Zürich, Switzerland',
+  tagline: 'Custom Software, AI, Web & Mobile Apps, IoT & Growth — Karachi & Global',
+  email: 'info@codexplus.site',
+  primaryEmail: 'info@codexplus.site',
+  phone: '+92-3253315524',
+  city: 'Karachi, Sindh, Pakistan',
+  address: 'R-591, F.B Area Block 20, Karachi, Sindh, Pakistan',
   socials: [
-    { label: 'X', href: 'https://twitter.com', icon: 'x', visible: true },
-    { label: 'LinkedIn', href: 'https://linkedin.com', icon: 'linkedin', visible: true },
-    { label: 'GitHub', href: 'https://github.com', icon: 'github', visible: true },
-    { label: 'Dribbble', href: 'https://dribbble.com', icon: 'dribbble', visible: true }
+    { label: 'Instagram', href: 'https://www.instagram.com/codexplus/', icon: 'instagram', visible: true },
+    { label: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61593060638490', icon: 'website', visible: true },
+    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/codex-plus-4a3489428/', icon: 'linkedin', visible: true },
+    { label: 'X', href: 'https://x.com/codexplus_site', icon: 'x', visible: true }
   ]
 };
 
 export const hero = {
-  locationTagline: 'CODEXX PLUS • San Francisco, CA & Zürich, Switzerland',
-  headline: 'Engineering Software, AI & Hardware for Modern Brands',
-  titleLine1: 'Engineering Software,',
-  titleHighlight: 'AI & Hardware',
-  titleLine2: 'for Modern Brands',
-  subtitle: '',
+  locationTagline: 'CODEXplus • Software House & AI Engineering Agency in Karachi, Pakistan',
+  headline: 'Custom Software, Web, Mobile & AI Systems Built to Scale',
+  titleLine1: 'Custom Software, Web,',
+  titleHighlight: 'Mobile & AI Systems',
+  titleLine2: 'Built to Scale',
+  subtitle: 'CODEXplus is a full-stack software house in Karachi, Pakistan engineering scalable web apps, iOS/Android mobile apps, custom AI workflows, Arduino/IoT systems, UI/UX design, and SEO/GEO/AEO growth engines for local and global enterprises.',
   searchLabel: 'People also search for',
   pills: [
-    { label: 'Autonomous AI', href: '#services' },
-    { label: 'Next.js 15', href: '#services' },
-    { label: 'Design Tokens', href: '#services' },
-    { label: 'High-Throughput Cloud', href: '#services' },
-    { label: 'WebGL Shaders', href: '#services' }
+    { label: 'Web & Mobile Apps', href: '#services' },
+    { label: 'Custom Software & AI', href: '#services' },
+    { label: 'UI/UX & Brand Systems', href: '#services' },
+    { label: 'SEO, GEO & AEO Growth', href: '#services' },
+    { label: 'Video & Performance Ads', href: '#services' }
   ],
   availabilityText: 'Available for new projects • ',
   availabilityHref: '#contact'

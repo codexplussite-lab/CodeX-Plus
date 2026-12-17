@@ -12,9 +12,9 @@ describe('Hero Section', () => {
       </CmsProvider>
     );
 
-    expect(screen.getByText(/CODEXX PLUS/i)).toBeInTheDocument();
+    expect(screen.getByText(/Agency in Karachi, Pakistan/i)).toBeInTheDocument();
     expect(screen.getByText(/People also search for/i)).toBeInTheDocument();
-    expect(screen.getByText('Autonomous AI')).toBeInTheDocument();
-    expect(screen.getByText('Next.js 15')).toBeInTheDocument();
+    expect(screen.getByText('Web & Mobile Apps')).toBeInTheDocument();
+    expect(screen.getByText('SEO, GEO & AEO Growth')).toBeInTheDocument();
   });
 });
