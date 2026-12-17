@@ -5,6 +5,7 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   verify-code:
@@ -35,7 +36,7 @@ jobs:
   deploy-vps:
     name: Deploy to codexplus.site VPS
     needs: verify-code
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - name: Deploy via Native SSH
@@ -43,10 +44,31 @@ jobs:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         run: |
           CLEAN_USER=$(printf "%s" "${VPS_USER:-root}" | tr -d '\r\n ')
           CLEAN_HOST=$(printf "%s" "${VPS_HOST}" | tr -d '\r\n ')
           mkdir -p ~/.ssh
           printf "%s\n" "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "${CLEAN_USER}@${CLEAN_HOST}" "bash /www/wwwroot/codexplus.site/deploy.sh"
+          SSH_OPTS="-i $HOME/.ssh/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+
+          # Write ADMIN_PASSWORD (GitHub secret) into Backend/.env on the VPS.
+          # Sent over stdin so it never appears in a command line or log.
+          if [ -n "$ADMIN_PASSWORD" ]; then
+            printf '%s\n' "$ADMIN_PASSWORD" | ssh $SSH_OPTS "${CLEAN_USER}@${CLEAN_HOST}" '
+              set -e
+              f=/www/wwwroot/codexplus.site/Backend/.env
+              IFS= read -r p
+              touch "$f"
+              grep -v "^ADMIN_PASSWORD=" "$f" > "$f.tmp" || true
+              printf "ADMIN_PASSWORD='"'"'%s'"'"'\n" "$p" >> "$f.tmp"
+              cat "$f.tmp" > "$f" && rm -f "$f.tmp"
+              chmod 600 "$f"
+              echo "ADMIN_PASSWORD updated in Backend/.env"
+            '
+          else
+            echo "ADMIN_PASSWORD secret not set; leaving Backend/.env unchanged"
+          fi
+
+          ssh $SSH_OPTS "${CLEAN_USER}@${CLEAN_HOST}" "bash /www/wwwroot/codexplus.site/deploy.sh"
