@@ -58,6 +58,11 @@ export default function Projects() {
 
   return (
     <section className="projects" id="work" ref={section}>
+      <header className="projects__intro-mobile wrap">
+        <h2 className="section-title">{L.projectsTitle}</h2>
+        <p>{L.projectsIntro}</p>
+        <span className="projects__hint" aria-hidden="true">{L.projectsSwipeHint}</span>
+      </header>
       <div className="projects__track" ref={track}>
         <header className="projects__intro">
           <h2 className="section-title">{L.projectsTitle}</h2>

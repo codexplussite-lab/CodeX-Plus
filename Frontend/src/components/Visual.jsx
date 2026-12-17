@@ -2,13 +2,14 @@ import { useId } from 'react';
 
 // Generative abstract artwork. Same seed = same picture. Swap for real photos by
 // rendering <img> instead of <Visual /> wherever you have final imagery.
+// Brand palette only: black / deep brown / bronze / cream
 const palettes = [
-  ['#3326FF', '#FF6A3D', '#EDEEF1'],
-  ['#15171C', '#3326FF', '#9AA4FF'],
-  ['#FF6A3D', '#15171C', '#FFD7C9'],
-  ['#9AA4FF', '#3326FF', '#15171C'],
-  ['#C9CDE0', '#FF6A3D', '#3326FF'],
-  ['#1D2BFF', '#C9CEFF', '#FF6A3D']
+  ['#1F150C', '#412D15', '#E1DCC9'],
+  ['#000000', '#E1DCC9', '#412D15'],
+  ['#412D15', '#1F150C', '#E1DCC9'],
+  ['#1F150C', '#E1DCC9', '#000000'],
+  ['#000000', '#412D15', '#1F150C'],
+  ['#412D15', '#E1DCC9', '#000000']
 ];
 
 const rng = seed => {

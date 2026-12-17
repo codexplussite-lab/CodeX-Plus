@@ -4,7 +4,7 @@
 export const brand = {
   name: 'CODEXplus',
   siteName: 'CODEXplus',
-  wordmark: 'CODEXX',
+  wordmark: 'CODEXplus',
   tagline: 'Custom Software, AI, Web & Mobile Apps, IoT & Growth — Karachi & Global',
   email: 'info@codexplus.site',
   primaryEmail: 'info@codexplus.site',
@@ -57,7 +57,7 @@ export const searches = [
 export const about = {
   leadLabel: 'Architectural Intelligence & Digital Craft',
   statement:
-    'CODEXX PLUS was built on a singular conviction: deterministic AI systems and high-craft digital architectures fundamentally transform how enterprise leaders dominate modern markets. We eliminate latency and operational debt, allowing visionary brands to perform at scale.',
+    'CODEXplus was built on a singular conviction: deterministic AI systems and high-craft digital architectures fundamentally transform how enterprise leaders dominate modern markets. We eliminate latency and operational debt, allowing visionary brands to perform at scale.',
   founder: {
     name: 'Alexander Reid',
     role: 'Founder & Managing Partner',
@@ -171,7 +171,7 @@ export const projects = [
 
 export const faqs = [
   {
-    q: 'What core services does CODEXX PLUS architect & deploy?',
+    q: 'What core services does CODEXplus architect & deploy?',
     a: 'We specialize in autonomous AI multi-agent pipelines, high-throughput cloud web applications (Next.js 15, React 19, TypeScript), bespoke luxury design systems, and GPU-accelerated interactive WebGL shaders.'
   },
   {
@@ -259,7 +259,7 @@ export const testimonials = [
   },
   {
     quote:
-      'From brand identity tokens to full-stack delivery, CODEXX PLUS transformed how our enterprise clients perceive us. Truly a standout digital architecture partner.',
+      'From brand identity tokens to full-stack delivery, CODEXplus transformed how our enterprise clients perceive us. Truly a standout digital architecture partner.',
     name: 'David Chen',
     role: 'Director of Ops, Lumina Labs',
     avatar: '/assets/author-5.webp'
@@ -295,7 +295,7 @@ Large language models synthesize answers by weighting semantic clarity, entity c
 - **Citation-Ready Technical Prose:** Structuring whitepapers and architectural notes with clear definitions, empirical latency metrics, and quotable executive thesis statements.
 - **Cross-Domain Authority Signals:** Aligning GitHub repositories, technical documentation, and institutional press into a coherent entity footprint.
 
-At CODEXX PLUS, every flagship platform we ship is engineered from day one with dual-layer discoverability—commanding both algorithmic search rankings and generative LLM citations.`
+At CODEXplus, every flagship platform we ship is engineered from day one with dual-layer discoverability—commanding both algorithmic search rankings and generative LLM citations.`
   },
   {
     id: 'post-multi-agent-workflows',
@@ -469,6 +469,7 @@ export const labels = {
   projectsIntro: 'Six pieces of work from the last two years. Keep scrolling.',
   projectsCtaSmall: 'Have something in mind?',
   projectsCtaBig: 'Let’s build it',
+  projectsSwipeHint: 'Swipe to explore →',
   faqTitle: 'Questions, answered',
   faqFormTitle: 'Tell us about your project',
   faqFormButton: 'Send details',

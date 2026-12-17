@@ -358,7 +358,7 @@ const LABEL_GROUPS = [
   { title: 'Header', fields: [['headerCta', 'Header button']] },
   { title: 'About', fields: [['aboutStoryTitle', 'Story heading'], ['aboutGoalTitle', 'Goal heading']] },
   { title: 'Services', fields: [['servicesTitle', 'Section title']] },
-  { title: 'Projects', fields: [['projectsTitle', 'Section title'], ['projectsIntro', 'Intro text'], ['projectsCtaSmall', 'End card small text'], ['projectsCtaBig', 'End card big text']] },
+  { title: 'Projects', fields: [['projectsTitle', 'Section title'], ['projectsIntro', 'Intro text'], ['projectsCtaSmall', 'End card small text'], ['projectsCtaBig', 'End card big text'], ['projectsSwipeHint', 'Mobile swipe hint']] },
   { title: 'FAQ & Contact Form', fields: [['faqTitle', 'Section title'], ['faqFormTitle', 'Form title'], ['faqFormButton', 'Form button'], ['faqFormSending', 'Button while sending'], ['faqFormService', 'Inquiry type saved with form']] },
   { title: 'Team', fields: [['teamTitle', 'Section title']] },
   { title: 'Testimonials', fields: [['testimonialsRing', 'Rotating ring text']] },
@@ -449,7 +449,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
     { id: 'team', name: 'Team Members', icon: Users, count: `${team?.members?.length || 8} Members` },
     { id: 'faqs', name: 'Technical FAQs', icon: HelpCircle, count: `${faqs?.items?.length || 5} FAQs` },
     { id: 'brand', name: 'Global Brand & Hubs', icon: Globe, count: '9 Fields' },
-    { id: 'labels', name: 'Site Text & Labels', icon: Type, count: '24 Labels' },
+    { id: 'labels', name: 'Site Text & Labels', icon: Type, count: '25 Labels' },
     { id: 'theme', name: 'Theme Colors', icon: Sparkles, count: '4 Colors' },
     { id: 'settings', name: 'Site Settings & SEO', icon: Building, count: '7 Settings' },
     { id: 'navigation', name: 'Navigation Links', icon: Globe, count: `${Array.isArray(cmsData?.nav) ? cmsData.nav.length : 0} Links` },
@@ -732,8 +732,18 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               <input
                 type="text"
                 placeholder="CODEX+ • Karachi, Sindh, Pakistan"
-                value={hero.locationTagline ?? `${brand.name || 'CODEXX PLUS'} • ${brand.city || ''}`}
+                value={hero.locationTagline ?? `${brand.name || 'CODEXplus'} • ${brand.city || ''}`}
                 onChange={(e) => updateSectionField('hero', 'locationTagline', e.target.value)}
+                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[#e1dcc9] uppercase mb-2">Big Wordmark (Bottom of Hero)</label>
+              <input
+                type="text"
+                placeholder={brand.name || 'CODEXplus'}
+                value={hero.wordmark ?? ''}
+                onChange={(e) => updateSectionField('hero', 'wordmark', e.target.value)}
                 className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
               />
             </div>

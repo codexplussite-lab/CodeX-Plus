@@ -12,7 +12,7 @@ describe('Projects Section', () => {
       </CmsProvider>
     );
 
-    expect(screen.getByText('Recent projects')).toBeInTheDocument();
+    expect(screen.getAllByText('Recent projects').length).toBeGreaterThan(0);
     expect(screen.getByText('OWL AI Systems')).toBeInTheDocument();
     expect(screen.getByText('Morheme Tech')).toBeInTheDocument();
   });

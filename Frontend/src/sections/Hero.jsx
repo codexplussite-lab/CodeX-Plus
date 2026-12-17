@@ -28,6 +28,7 @@ export default function Hero({ ready }) {
     return () => window.removeEventListener('mousemove', onMove);
   }, []);
 
+  const wordmarkLabel = (hero.wordmark && String(hero.wordmark).trim()) || brand.name || brand.wordmark || 'CODEXplus';
   const locationTagline =
     (hero.locationTagline && hero.locationTagline.trim()) ||
     `${brand.name || defaultbrand.name} • ${brand.city || defaultbrand.city}`;
@@ -112,10 +113,10 @@ export default function Hero({ ready }) {
         </div>
       </div>
 
-      <h1 className="hero__wordmark">
+      <h1 className="hero__wordmark" style={{ '--wm-chars': Math.max(4, String(wordmarkLabel).length) }}>
         {ready && (
           <VariableProximity
-            label={(brand.name && brand.name !== defaultbrand.name ? brand.name : brand.wordmark) || 'CODEXX'}
+            label={wordmarkLabel}
             containerRef={section}
             radius={260}
             falloff="gaussian"
