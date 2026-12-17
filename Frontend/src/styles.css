@@ -625,3 +625,39 @@ img, svg { display: block; max-width: 100%; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   .grain { display: none; }
 }
+
+/* ===== UI/UX polish (ui-ux-pro-max checklist: a11y, touch targets, feedback) ===== */
+::selection { background: var(--c-bronze); color: var(--c-cream); }
+html { scrollbar-color: var(--c-bronze) var(--c-black); }
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-track { background: var(--c-black); }
+::-webkit-scrollbar-thumb { background: var(--c-bronze); border-radius: 999px; border: 2px solid var(--c-black); }
+::-webkit-scrollbar-thumb:hover { background: rgba(225, 220, 201, 0.45); }
+
+/* Skip link: first Tab stop jumps straight to content */
+.skip-link { position: fixed; top: 0.75rem; left: 0.75rem; z-index: 1000; padding: 0.7rem 1.1rem; border-radius: 999px; background: var(--c-cream); color: var(--c-black); font-weight: 700; transform: translateY(-160%); transition: transform 0.25s var(--ease); }
+.skip-link:focus-visible { transform: translateY(0); outline-color: var(--c-bronze); }
+
+/* Clear clickable affordance and smooth (150–300ms) feedback */
+a, button, [role="button"], summary, label[for] { cursor: pointer; }
+.footer a, .footer button, .header__link, .link-arrow, .footer__social-btn { transition: color 0.2s var(--ease), opacity 0.2s var(--ease), background 0.25s var(--ease), border-color 0.25s var(--ease); }
+.footer__cols ul a:hover, .footer__big:hover { color: var(--c-cream); opacity: 1; text-decoration: underline; text-decoration-color: var(--c-bronze); text-underline-offset: 0.3em; }
+.btn:active, .round:active, .footer__social-btn:active { transform: scale(0.97); }
+
+/* Header CTA never breaks onto two lines */
+.header__actions .btn { white-space: nowrap; }
+@media (max-width: 420px) {
+  .header { gap: 0.75rem; }
+  .header__actions { gap: 0.5rem; }
+  .header__actions .btn { padding: 0.55rem 0.9rem; font-size: 0.82rem; }
+  .logo img { height: 30px !important; }
+}
+
+/* Touch targets ≥ 44px on touch screens */
+@media (pointer: coarse) {
+  .header__link, .footer__cols ul a, .footer__big, .link-arrow, .footer__social-btn,
+  .journal__head a, .roster__name, .hero__search a, .logo {
+    min-height: 44px; display: inline-flex; align-items: center;
+  }
+  .footer__cols ul { display: grid; gap: 0.1rem; }
+}

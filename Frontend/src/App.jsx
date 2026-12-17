@@ -96,8 +96,9 @@ function MainSite() {
           window.__lenis?.start();
         }}
       />
+      <a className="skip-link" href="#main">Skip to content</a>
       <Header ready={ready} />
-      <main>
+      <main id="main" tabIndex={-1}>
         <Hero ready={ready} />
         <About />
         <Statement />
