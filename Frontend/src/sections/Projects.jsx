@@ -3,13 +3,14 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import Visual from '../components/Visual.jsx';
 import { projects as defaultprojects } from '../data/content.js';
-import { useCms } from '../context/CmsContext.jsx';
+import { useCms, useLabels } from '../context/CmsContext.jsx';
 import { resolveMediaUrl } from '../config/api.js';
 
 // Desktop: the section pins and the cards travel sideways as you scroll.
 // Mobile / reduced motion: a plain swipeable row.
 export default function Projects() {
   const { content } = useCms();
+  const L = useLabels();
   const rawProjects = content?.projects || defaultprojects;
   const projects = Array.isArray(rawProjects)
     ? rawProjects
@@ -59,8 +60,8 @@ export default function Projects() {
     <section className="projects" id="work" ref={section}>
       <div className="projects__track" ref={track}>
         <header className="projects__intro">
-          <h2 className="section-title">Recent projects</h2>
-          <p>Six pieces of work from the last two years. Keep scrolling.</p>
+          <h2 className="section-title">{L.projectsTitle}</h2>
+          <p>{L.projectsIntro}</p>
         </header>
         {projects.map((p, i) => (
           <a className="project" href="#contact" key={p.id || `${p.title}-${i}`} data-cursor="View" aria-label={`${p.title}, ${p.type || p.role || p.category}, ${p.year}`}>
@@ -81,8 +82,8 @@ export default function Projects() {
           </a>
         ))}
         <a className="project project--end" href="#contact">
-          <span>Have something in mind?</span>
-          <strong>Let’s build it</strong>
+          <span>{L.projectsCtaSmall}</span>
+          <strong>{L.projectsCtaBig}</strong>
         </a>
       </div>
       <div className="projects__progress" aria-hidden="true">

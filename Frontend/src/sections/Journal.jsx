@@ -5,11 +5,12 @@ import AnimatedContent from '../components/bits/AnimatedContent.jsx';
 import SplitText from '../components/bits/SplitText.jsx';
 import JournalArticleModal from '../components/JournalArticleModal.jsx';
 import { partners as defaultpartners, posts as defaultposts } from '../data/content.js';
-import { useCms } from '../context/CmsContext.jsx';
+import { useCms, useLabels } from '../context/CmsContext.jsx';
 import { resolveMediaUrl } from '../config/api.js';
 
 export default function Journal() {
   const { content } = useCms();
+  const L = useLabels();
   const rawPartners = content?.partners || defaultpartners;
   const partners = Array.isArray(rawPartners) && rawPartners.length > 0
     ? rawPartners.map(p => (typeof p === 'string' ? p : p?.name || p?.label || '')).filter(Boolean)
@@ -31,7 +32,7 @@ export default function Journal() {
         <div className="journal__head">
           <SplitText
             tag="h2"
-            text="Latest from the studio"
+            text={L.journalTitle}
             splitType="words"
             effect="rise"
             delay={60}
@@ -44,7 +45,7 @@ export default function Journal() {
             href="#journal"
             onClick={e => openArticle(e, 0)}
           >
-            Read latest <span aria-hidden="true">→</span>
+            {L.journalCta} <span aria-hidden="true">→</span>
           </a>
         </div>
         <div className="journal__grid">

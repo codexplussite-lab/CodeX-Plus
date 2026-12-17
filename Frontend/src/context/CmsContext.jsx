@@ -110,6 +110,8 @@ export const DEFAULT_CMS_DATA = {
   pricing: defaultData.pricing,
   paymentPolicy: defaultData.paymentPolicy,
   privacyPolicy: defaultData.privacyPolicy,
+  labels: defaultData.labels,
+  theme: defaultData.theme,
 };
 
 export function normalizeCmsPayload(raw, base = DEFAULT_CMS_DATA) {
@@ -170,6 +172,11 @@ export function normalizeCmsPayload(raw, base = DEFAULT_CMS_DATA) {
         Array.isArray(raw.searches) ? raw.searches : base.hero.pills
       );
       next.hero = mergedHero;
+    } else if ((key === 'labels' || key === 'theme') && typeof val === 'object' && !Array.isArray(val)) {
+      const cleaned = Object.fromEntries(
+        Object.entries(val).filter(([, v]) => typeof v === 'string' && v.trim() !== '')
+      );
+      next[key] = { ...DEFAULT_CMS_DATA[key], ...(base[key] || {}), ...cleaned };
     } else if (key === 'primaryMarquee' && typeof val === 'object') {
       next.primaryMarquee = {
         ...base.primaryMarquee,
@@ -230,6 +237,18 @@ export function CmsProvider({ children }) {
   useEffect(() => {
     fetchCmsContent();
   }, []);
+
+  // Apply the CMS brand palette to the CSS variables used across the site
+  useEffect(() => {
+    const t = content?.theme;
+    if (!t || typeof document === 'undefined') return;
+    const root = document.documentElement;
+    const isHex = v => typeof v === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(v.trim());
+    if (isHex(t.black)) root.style.setProperty('--c-black', t.black.trim());
+    if (isHex(t.dark)) root.style.setProperty('--c-dark', t.dark.trim());
+    if (isHex(t.bronze)) root.style.setProperty('--c-bronze', t.bronze.trim());
+    if (isHex(t.cream)) root.style.setProperty('--c-cream', t.cream.trim());
+  }, [content?.theme]);
 
   useEffect(() => {
     const s = content?.settings;
@@ -302,4 +321,10 @@ export function useCms() {
     };
   }
   return ctx;
+}
+
+/** Site text & labels from the CMS, falling back to the defaults for any empty field. */
+export function useLabels() {
+  const { content } = useContext(CmsContext);
+  return { ...defaultData.labels, ...(content?.labels || {}) };
 }

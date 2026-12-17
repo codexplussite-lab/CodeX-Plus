@@ -197,7 +197,7 @@ export default function AdminPanel({ onBackToSite }) {
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(51, 38, 255, 0.08)', padding: '0.2rem 0.6rem', borderRadius: '999px', fontSize: '0.75rem', color: 'var(--blue)', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(225, 220, 201, 0.08)', padding: '0.2rem 0.6rem', borderRadius: '999px', fontSize: '0.75rem', color: 'var(--blue)', fontWeight: 600 }}>
             <Activity size={12} />
             <span>Backend Connected</span>
           </div>
@@ -371,6 +371,8 @@ export default function AdminPanel({ onBackToSite }) {
               { id: 'team', label: 'Team Members' },
               { id: 'faqs', label: 'Technical FAQs' },
               { id: 'brand', label: 'Global Brand & Hubs' },
+              { id: 'labels', label: 'Site Text & Labels' },
+              { id: 'theme', label: 'Theme Colors' },
               { id: 'settings', label: 'Site Settings & SEO' },
               { id: 'navigation', label: 'Navigation Links' },
               { id: 'policies', label: 'Compliance & Policies' },
@@ -390,7 +392,7 @@ export default function AdminPanel({ onBackToSite }) {
                   textAlign: 'left',
                   cursor: 'pointer',
                   border: 'none',
-                  background: activeTab === 'cms' && cmsSection === sec.id ? 'rgba(51, 38, 255, 0.12)' : 'transparent',
+                  background: activeTab === 'cms' && cmsSection === sec.id ? 'rgba(65, 45, 21, 0.55)' : 'transparent',
                   color: activeTab === 'cms' && cmsSection === sec.id ? 'var(--blue)' : 'var(--ink-soft)'
                 }}
               >
@@ -425,7 +427,7 @@ export default function AdminPanel({ onBackToSite }) {
         <main style={{ padding: '2rem clamp(1.5rem, 4vw, 3.5rem)', overflowY: 'auto' }}>
           {alert && (
             <div style={{
-              background: alert.type === 'error' ? 'rgba(255, 106, 61, 0.1)' : 'rgba(51, 38, 255, 0.08)',
+              background: alert.type === 'error' ? 'rgba(255, 106, 61, 0.1)' : 'rgba(225, 220, 201, 0.08)',
               border: `1.5px solid ${alert.type === 'error' ? 'var(--coral)' : 'var(--blue)'}`,
               color: alert.type === 'error' ? 'var(--coral)' : 'var(--blue)',
               padding: '0.85rem 1.25rem',

@@ -3,7 +3,7 @@ import ScrollReveal from '../components/bits/ScrollReveal.jsx';
 import CountUp from '../components/bits/CountUp.jsx';
 import AnimatedContent from '../components/bits/AnimatedContent.jsx';
 import { about as defaultabout } from '../data/content.js';
-import { parseStatMetric, useCms } from '../context/CmsContext.jsx';
+import { parseStatMetric, useCms, useLabels } from '../context/CmsContext.jsx';
 import { resolveMediaUrl } from '../config/api.js';
 
 function getInitials(name = '') {
@@ -15,6 +15,7 @@ function getInitials(name = '') {
 
 export default function About() {
   const { content } = useCms();
+  const L = useLabels();
   const about = content?.about || defaultabout;
   const founder = about?.founder || defaultabout.founder;
   const founderName = founder?.name || about?.founderName || defaultabout.founder.name;
@@ -53,7 +54,7 @@ export default function About() {
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
-              background: 'linear-gradient(135deg, #412D15 0%, #1F150C 60%, #290044 100%)',
+              background: 'linear-gradient(135deg, #412D15 0%, #1F150C 60%, #000000 100%)',
               border: '1.5px solid rgba(225, 220, 201, 0.3)',
             }}
           >
@@ -90,13 +91,13 @@ export default function About() {
         <div className="about__cards">
           <AnimatedContent distance={60} duration={0.9} blur={8}>
             <article className="card card--paper">
-              <h3>Our story</h3>
+              <h3>{L.aboutStoryTitle}</h3>
               <p>{about.story || defaultabout.story}</p>
             </article>
           </AnimatedContent>
           <AnimatedContent distance={60} duration={0.9} delay={0.12} blur={8}>
             <article className="card card--ink">
-              <h3>Our goal</h3>
+              <h3>{L.aboutGoalTitle}</h3>
               <p>{about.goal || defaultabout.goal}</p>
             </article>
           </AnimatedContent>

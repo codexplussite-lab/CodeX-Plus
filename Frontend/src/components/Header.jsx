@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import Magnet from './bits/Magnet.jsx';
 import { brand as defaultbrand, nav as defaultnav } from '../data/content.js';
-import { useCms } from '../context/CmsContext.jsx';
+import { useCms, useLabels } from '../context/CmsContext.jsx';
 import { resolveMediaUrl } from '../config/api.js';
 
 const go = (e, href) => {
@@ -16,6 +16,7 @@ const go = (e, href) => {
 
 export default function Header({ ready }) {
   const { content } = useCms();
+  const L = useLabels();
   const brand = content?.brand || defaultbrand; 
   const nav = content?.nav || defaultnav; 
   const [hidden, setHidden] = useState(false);
@@ -61,7 +62,7 @@ export default function Header({ ready }) {
         <div className="header__actions">
           <Magnet padding={60} magnetStrength={3}>
             <a className="btn btn--accent" href="#contact" onClick={e => go(e, '#contact')}>
-              Start a project
+              {L.headerCta}
             </a>
           </Magnet>
           <button

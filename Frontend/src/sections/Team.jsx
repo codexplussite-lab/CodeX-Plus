@@ -4,12 +4,13 @@ import { useGSAP } from '@gsap/react';
 import Visual from '../components/Visual.jsx';
 import SplitText from '../components/bits/SplitText.jsx';
 import { team as defaultteam } from '../data/content.js';
-import { useCms } from '../context/CmsContext.jsx';
+import { useCms, useLabels } from '../context/CmsContext.jsx';
 import { resolveMediaUrl } from '../config/api.js';
 
 // Roster: hovering a name reveals a portrait that follows the cursor.
 export default function Team() {
   const { content } = useCms();
+  const L = useLabels();
   const rawTeam = content?.team || defaultteam;
   const team = Array.isArray(rawTeam)
     ? rawTeam
@@ -47,7 +48,7 @@ export default function Team() {
   return (
     <section className="team section" id="team">
       <div className="wrap" ref={wrap}>
-        <SplitText tag="h2" text="The people behind the work" splitType="words" effect="rise" delay={60} textAlign="left" className="section-title" rootMargin="-60px" />
+        <SplitText tag="h2" text={L.teamTitle} splitType="words" effect="rise" delay={60} textAlign="left" className="section-title" rootMargin="-60px" />
         <ul className="roster" onMouseLeave={hide}>
           {team.map((m, i) => (
             <li key={m.name} onMouseEnter={() => show(i)} onFocus={() => show(i)} onBlur={hide}>
@@ -81,15 +82,15 @@ export default function Team() {
         <div
           onClick={() => setSelected(null)}
           style={{
-            position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(10, 10, 10, 0.82)',
+            position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0, 0, 0, 0.82)',
             backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1.5rem'
           }}
         >
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              background: '#141210', border: '1px solid rgba(232, 226, 213, 0.18)', borderRadius: '1.5rem',
-              maxWidth: '30rem', width: '100%', padding: '2rem', color: '#e8e2d5', position: 'relative',
+              background: '#1F150C', border: '1px solid rgba(225, 220, 201, 0.18)', borderRadius: '1.5rem',
+              maxWidth: '30rem', width: '100%', padding: '2rem', color: '#E1DCC9', position: 'relative',
               boxShadow: '0 20px 60px rgba(0, 0, 0, 0.75)'
             }}
           >
@@ -99,8 +100,8 @@ export default function Team() {
               aria-label="Close"
               style={{
                 position: 'absolute', top: '1rem', right: '1rem', width: '2.2rem', height: '2.2rem',
-                borderRadius: '50%', background: 'rgba(232, 226, 213, 0.08)', color: '#e8e2d5',
-                border: '1px solid rgba(232, 226, 213, 0.18)', fontSize: '1.2rem', cursor: 'pointer'
+                borderRadius: '50%', background: 'rgba(225, 220, 201, 0.08)', color: '#E1DCC9',
+                border: '1px solid rgba(225, 220, 201, 0.18)', fontSize: '1.2rem', cursor: 'pointer'
               }}
             >
               ×
@@ -114,11 +115,11 @@ export default function Team() {
                 </div>
               )}
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 700, color: '#e8e2d5' }}>{selected.name}</h3>
-                <p style={{ margin: '0.25rem 0 0', color: '#d4c5a9', fontSize: '0.95rem', fontWeight: 600 }}>{selected.role}</p>
+                <h3 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 700, color: '#E1DCC9' }}>{selected.name}</h3>
+                <p style={{ margin: '0.25rem 0 0', color: '#E1DCC9', fontSize: '0.95rem', fontWeight: 600 }}>{selected.role}</p>
               </div>
             </div>
-            <p style={{ margin: 0, color: 'rgba(232, 226, 213, 0.72)', lineHeight: 1.65, fontSize: '0.95rem' }}>
+            <p style={{ margin: 0, color: 'rgba(225, 220, 201, 0.72)', lineHeight: 1.65, fontSize: '0.95rem' }}>
               {selected.bio || selected.description || `${selected.name} is a key member of the Codex Plus team serving as ${selected.role}.`}
             </p>
           </div>

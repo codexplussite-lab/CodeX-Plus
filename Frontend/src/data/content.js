@@ -449,3 +449,40 @@ export const privacyPolicy = {
     }
   ]
 };
+
+
+// Brand palette — editable in Admin > Theme Colors
+export const theme = {
+  black: '#000000',
+  dark: '#1F150C',
+  bronze: '#412D15',
+  cream: '#E1DCC9'
+};
+
+// Every fixed heading, button and label on the site — editable in Admin > Site Text & Labels
+export const labels = {
+  headerCta: 'Start a project',
+  aboutStoryTitle: 'Our story',
+  aboutGoalTitle: 'Our goal',
+  servicesTitle: 'Our services',
+  projectsTitle: 'Recent projects',
+  projectsIntro: 'Six pieces of work from the last two years. Keep scrolling.',
+  projectsCtaSmall: 'Have something in mind?',
+  projectsCtaBig: 'Let’s build it',
+  faqTitle: 'Questions, answered',
+  faqFormTitle: 'Tell us about your project',
+  faqFormButton: 'Send details',
+  faqFormSending: 'Sending...',
+  faqFormService: 'Project Consultation (Website Form)',
+  teamTitle: 'The people behind the work',
+  testimonialsRing: 'Trusted by founders • Trusted by founders • ',
+  journalTitle: 'Latest from the studio',
+  journalCta: 'Read latest',
+  footerTitle: 'Want to start?',
+  footerBadge: 'Say hello • Say hello • ',
+  footerContactTitle: 'Contact',
+  footerExploreTitle: 'Explore',
+  footerNewsletterTitle: 'Newsletter',
+  footerNewsletterText: 'Keep up with our latest work and ideas.',
+  footerNewsletterThanks: 'You’re subscribed.'
+};

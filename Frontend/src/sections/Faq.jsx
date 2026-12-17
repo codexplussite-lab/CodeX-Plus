@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import SplitText from '../components/bits/SplitText.jsx';
 import { faqs as defaultFaqs } from '../data/content.js';
-import { useCms } from '../context/CmsContext';
+import { useCms, useLabels } from '../context/CmsContext';
 
 export default function Faq() {
   const { content } = useCms();
+  const L = useLabels();
   const rawFaqs = content?.faqs || defaultFaqs;
   const faqs = Array.isArray(rawFaqs)
     ? rawFaqs
@@ -37,7 +38,7 @@ export default function Faq() {
           name,
           email,
           message: details,
-          service: 'Avista Project Consultation',
+          service: L.faqFormService,
           company: 'Client Inquiry',
         }),
       });
@@ -61,7 +62,7 @@ export default function Faq() {
     <section className="faq section" id="faq">
       <div className="wrap faq__layout">
         <div>
-          <SplitText tag="h2" text="Questions, answered" splitType="words" effect="rise" delay={60} textAlign="left" className="section-title" rootMargin="-60px" />
+          <SplitText tag="h2" text={L.faqTitle} splitType="words" effect="rise" delay={60} textAlign="left" className="section-title" rootMargin="-60px" />
           <ul className="faq__list">
             {faqs.map((f, i) => {
               const isOpen = open === i;
@@ -95,7 +96,7 @@ export default function Faq() {
 
         <aside className="faq__form card card--ink" aria-labelledby="form-title">
           <p className="faq__reply">We reply within 1 hour on business days</p>
-          <h3 id="form-title">Tell us about your project</h3>
+          <h3 id="form-title">{L.faqFormTitle}</h3>
           {sent ? (
             <p className="faq__thanks" role="status">Thanks. We’ve got your details and will be in touch shortly.</p>
           ) : (
@@ -116,7 +117,7 @@ export default function Faq() {
                 <p style={{ color: 'var(--coral)', fontSize: '0.85rem', marginTop: '0.5rem' }}>{error}</p>
               )}
               <button className="btn btn--light" type="submit" disabled={submitting}>
-                {submitting ? 'Sending...' : 'Send details'}
+                {submitting ? L.faqFormSending : L.faqFormButton}
               </button>
             </form>
           )}

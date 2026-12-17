@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import CircularText from '../components/bits/CircularText.jsx';
 import { testimonials as defaulttestimonials } from '../data/content.js';
-import { useCms } from '../context/CmsContext.jsx';
+import { useCms, useLabels } from '../context/CmsContext.jsx';
 import { resolveMediaUrl } from '../config/api.js';
 
 function getInitials(name = '') {
@@ -14,6 +14,7 @@ function getInitials(name = '') {
 
 export default function Testimonials() {
   const { content } = useCms();
+  const L = useLabels();
   const rawTestimonials = content?.testimonials || defaulttestimonials;
   const testimonials = Array.isArray(rawTestimonials) && rawTestimonials.length > 0
     ? rawTestimonials
@@ -48,7 +49,7 @@ export default function Testimonials() {
       <div className="wrap testimonials__layout">
         <div className="testimonials__badge">
           <CircularText
-            text="Trusted by founders • Trusted by founders • "
+            text={L.testimonialsRing}
             size={150}
             fontSize={12}
             fontWeight={600}
@@ -71,7 +72,7 @@ export default function Testimonials() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  background: 'linear-gradient(135deg, #412D15 0%, #1F150C 60%, #290044 100%)',
+                  background: 'linear-gradient(135deg, #412D15 0%, #1F150C 60%, #000000 100%)',
                   border: '1.5px solid rgba(225, 220, 201, 0.35)',
                   boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
                 }}

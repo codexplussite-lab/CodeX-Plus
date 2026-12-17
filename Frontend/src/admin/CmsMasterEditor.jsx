@@ -354,6 +354,18 @@ function MediaDropzone({
   );
 }
 
+const LABEL_GROUPS = [
+  { title: 'Header', fields: [['headerCta', 'Header button']] },
+  { title: 'About', fields: [['aboutStoryTitle', 'Story heading'], ['aboutGoalTitle', 'Goal heading']] },
+  { title: 'Services', fields: [['servicesTitle', 'Section title']] },
+  { title: 'Projects', fields: [['projectsTitle', 'Section title'], ['projectsIntro', 'Intro text'], ['projectsCtaSmall', 'End card small text'], ['projectsCtaBig', 'End card big text']] },
+  { title: 'FAQ & Contact Form', fields: [['faqTitle', 'Section title'], ['faqFormTitle', 'Form title'], ['faqFormButton', 'Form button'], ['faqFormSending', 'Button while sending'], ['faqFormService', 'Inquiry type saved with form']] },
+  { title: 'Team', fields: [['teamTitle', 'Section title']] },
+  { title: 'Testimonials', fields: [['testimonialsRing', 'Rotating ring text']] },
+  { title: 'Journal', fields: [['journalTitle', 'Section title'], ['journalCta', 'Link text']] },
+  { title: 'Footer', fields: [['footerTitle', 'Big title'], ['footerBadge', 'Rotating badge text'], ['footerContactTitle', 'Contact heading'], ['footerExploreTitle', 'Explore heading'], ['footerNewsletterTitle', 'Newsletter heading'], ['footerNewsletterText', 'Newsletter text'], ['footerNewsletterThanks', 'Subscribed message']] },
+];
+
 export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publishing, saveAlert, activeSection: controlledSection, onSectionChange }) {
   const [internalSection, setInternalSection] = useState('brand');
   const activeSection = controlledSection ?? internalSection;
@@ -437,6 +449,8 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
     { id: 'team', name: 'Team Members', icon: Users, count: `${team?.members?.length || 8} Members` },
     { id: 'faqs', name: 'Technical FAQs', icon: HelpCircle, count: `${faqs?.items?.length || 5} FAQs` },
     { id: 'brand', name: 'Global Brand & Hubs', icon: Globe, count: '9 Fields' },
+    { id: 'labels', name: 'Site Text & Labels', icon: Type, count: '24 Labels' },
+    { id: 'theme', name: 'Theme Colors', icon: Sparkles, count: '4 Colors' },
     { id: 'settings', name: 'Site Settings & SEO', icon: Building, count: '7 Settings' },
     { id: 'navigation', name: 'Navigation Links', icon: Globe, count: `${Array.isArray(cmsData?.nav) ? cmsData.nav.length : 0} Links` },
     { id: 'policies', name: 'Compliance & Policies', icon: ShieldAlert, count: '2 Legal Docs' },
@@ -558,7 +572,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               className={`flex items-center gap-2.5 px-4 py-2.5 rounded-2xl text-xs font-mono whitespace-nowrap transition-all cursor-pointer ${
                 isActive
                   ? 'bg-gradient-to-r from-[#e1dcc9] to-[#b8a484] text-[#0a0a0a] font-bold shadow-[0_0_20px_rgba(212,197,169,0.4)] border border-[#e1dcc9]/40'
-                  : 'bg-[#100722] text-[#e1dcc9]/70 hover:text-white hover:bg-[#e1dcc9]/15 border border-[#e1dcc9]/20'
+                  : 'bg-[#1f150c] text-[#e1dcc9]/70 hover:text-white hover:bg-[#e1dcc9]/15 border border-[#e1dcc9]/20'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -2247,8 +2261,80 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
       )}
 
       {/* 1.5 SITE SETTINGS & SEO */}
+      {activeSection === 'labels' && (
+        <div className="p-6 rounded-2xl bg-[#1f150c] border border-[#e1dcc9]/20 space-y-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-bold text-white font-sans">Site Text &amp; Labels</h2>
+              <p className="text-xs text-[#e1dcc9]/60 font-mono">Every fixed heading, button and label on the website. Leave a field empty to use the default text.</p>
+            </div>
+            <button type="button" onClick={() => handleResetSection('labels')} className="text-xs font-mono text-[#e1dcc9]/70 border border-[#e1dcc9]/25 rounded-lg px-3 py-1.5 hover:bg-[#412d15]">Reset</button>
+          </div>
+          {LABEL_GROUPS.map(group => (
+            <div key={group.title} className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#e1dcc9]">{group.title}</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {group.fields.map(([key, label]) => (
+                  <div key={key} className="space-y-1.5">
+                    <label className="text-xs font-mono text-[#e1dcc9]/80">{label}</label>
+                    <input
+                      type="text"
+                      placeholder={DEFAULT_CMS_DATA.labels?.[key] || ''}
+                      value={cmsData?.labels?.[key] ?? ''}
+                      onChange={e => updateSectionField('labels', key, e.target.value)}
+                      className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-xs text-white"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {activeSection === 'theme' && (
+        <div className="p-6 rounded-2xl bg-[#1f150c] border border-[#e1dcc9]/20 space-y-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-bold text-white font-sans">Theme Colors</h2>
+              <p className="text-xs text-[#e1dcc9]/60 font-mono">The four brand colors used across the whole website (default palette: 000000 / 1F150C / 412D15 / E1DCC9).</p>
+            </div>
+            <button type="button" onClick={() => handleResetSection('theme')} className="text-xs font-mono text-[#e1dcc9]/70 border border-[#e1dcc9]/25 rounded-lg px-3 py-1.5 hover:bg-[#412d15]">Reset</button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[
+              ['black', 'Background (Black)'],
+              ['dark', 'Surface (Deep Brown)'],
+              ['bronze', 'Accent (Bronze)'],
+              ['cream', 'Text & Highlights (Cream)'],
+            ].map(([key, label]) => {
+              const val = cmsData?.theme?.[key] || DEFAULT_CMS_DATA.theme?.[key] || '#000000';
+              return (
+                <div key={key} className="space-y-1.5">
+                  <label className="text-xs font-mono text-[#e1dcc9]/80">{label}</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={/^#[0-9a-fA-F]{6}$/.test(val) ? val : '#000000'}
+                      onChange={e => updateSectionField('theme', key, e.target.value.toUpperCase())}
+                      className="h-9 w-12 rounded bg-transparent border border-[#e1dcc9]/25 cursor-pointer"
+                    />
+                    <input
+                      type="text"
+                      value={val}
+                      onChange={e => updateSectionField('theme', key, e.target.value)}
+                      className="flex-1 bg-[#000000] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-xs font-mono text-white"
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {activeSection === 'settings' && (
-        <div className="p-6 rounded-2xl bg-[#100722] border border-[#e1dcc9]/20 space-y-5">
+        <div className="p-6 rounded-2xl bg-[#1f150c] border border-[#e1dcc9]/20 space-y-5">
           <div>
             <h2 className="text-lg font-bold text-white font-sans">Site Settings &amp; SEO</h2>
             <p className="text-xs text-[#e1dcc9]/60 font-mono">Configure global site metadata, theme accent, maintenance mode, and footer copyright.</p>
@@ -2288,13 +2374,13 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               <div className="flex items-center gap-2">
                 <input
                   type="color"
-                  value={cmsData?.settings?.accentColor || '#8b5cf6'}
+                  value={cmsData?.settings?.accentColor || '#E1DCC9'}
                   onChange={e => updateSectionField('settings', 'accentColor', e.target.value)}
                   className="h-9 w-12 rounded bg-transparent border border-[#e1dcc9]/25 cursor-pointer"
                 />
                 <input
                   type="text"
-                  value={cmsData?.settings?.accentColor || '#8b5cf6'}
+                  value={cmsData?.settings?.accentColor || '#E1DCC9'}
                   onChange={e => updateSectionField('settings', 'accentColor', e.target.value)}
                   className="flex-1 bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-3 py-2 text-xs font-mono text-white"
                 />
@@ -2848,7 +2934,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
       {/* 12. NAVIGATION LINKS */}
       {activeSection === 'navigation' && (
         <div className="space-y-6">
-          <div className="p-5 rounded-2xl bg-[#100722] border border-[#e1dcc9]/20 space-y-4">
+          <div className="p-5 rounded-2xl bg-[#1f150c] border border-[#e1dcc9]/20 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white font-sans">Header &amp; Footer Navigation Links</h3>
               <button
@@ -2907,7 +2993,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
       {/* 13. RAW JSON EDITOR */}
       {activeSection === 'raw' && (
-        <div className="p-5 rounded-2xl bg-[#100722] border border-[#e1dcc9]/20 space-y-4">
+        <div className="p-5 rounded-2xl bg-[#1f150c] border border-[#e1dcc9]/20 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-white font-sans">Full CMS Raw JSON Editor</h2>

@@ -9,7 +9,7 @@ import SplitText from '../components/bits/SplitText.jsx';
 import Magnet from '../components/bits/Magnet.jsx';
 import CircularText from '../components/bits/CircularText.jsx';
 import { brand as defaultBrand, nav as defaultNav } from '../data/content.js';
-import { useCms } from '../context/CmsContext';
+import { useCms, useLabels } from '../context/CmsContext';
 
 function renderSocialIcon(iconKey = '', label = '') {
   const key = (iconKey || label || '').toLowerCase().trim();
@@ -69,6 +69,7 @@ function renderSocialIcon(iconKey = '', label = '') {
 
 export default function Footer() {
   const { content } = useCms();
+  const L = useLabels();
   const brand = content?.brand || defaultBrand;
   const nav = content?.nav || defaultNav;
 
@@ -121,16 +122,16 @@ export default function Footer() {
   const copyrightText =
     content?.settings?.copyright ||
     brand.copyright ||
-    `© ${new Date().getFullYear()} ${brand.name || 'CODEXX PLUS'}. All rights reserved.`;
+    `© ${new Date().getFullYear()} ${brand.name || 'CODEXplus'}. All rights reserved.`;
 
   return (
     <footer className="footer" id="contact">
       <div className="wrap">
         <div className="footer__cta">
-          <SplitText tag="h2" text="Want to start?" splitType="chars" effect="rise" delay={35} duration={1.2} textAlign="left" className="footer__title" rootMargin="-80px" />
+          <SplitText tag="h2" text={L.footerTitle} splitType="chars" effect="rise" delay={35} duration={1.2} textAlign="left" className="footer__title" rootMargin="-80px" />
           <Magnet padding={120} magnetStrength={4} wrapperClassName="footer__badge">
             <a href={`mailto:${emailAddr}`} aria-label={`Email ${emailAddr}`} data-cursor="Hello">
-              <CircularText text="Say hello • Say hello • " size={190} fontSize={15} fontWeight={600} letterSpacing={3} spinDuration={18}>
+              <CircularText text={L.footerBadge} size={190} fontSize={15} fontWeight={600} letterSpacing={3} spinDuration={18}>
                 <span className="hero__arrow">↗</span>
               </CircularText>
             </a>
@@ -139,12 +140,12 @@ export default function Footer() {
 
         <div className="footer__cols">
           <div>
-            <h3>Contact</h3>
+            <h3>{L.footerContactTitle}</h3>
             <a className="footer__big" href={`tel:${String(phoneNum).replace(/[^\d+]/g, '')}`}>{phoneNum}</a>
             <a className="footer__big" href={`mailto:${emailAddr}`}>{emailAddr}</a>
           </div>
           <nav aria-label="Footer">
-            <h3>Explore</h3>
+            <h3>{L.footerExploreTitle}</h3>
             <ul>
               {nav.map(n => (
                 <li key={n.href}><a href={n.href}>{n.label}</a></li>
@@ -157,10 +158,10 @@ export default function Footer() {
             </ul>
           </nav>
           <div>
-            <h3>Newsletter</h3>
-            <p>Keep up with our latest work and ideas.</p>
+            <h3>{L.footerNewsletterTitle}</h3>
+            <p>{L.footerNewsletterText}</p>
             {done ? (
-              <p role="status">You’re subscribed.</p>
+              <p role="status">{L.footerNewsletterThanks}</p>
             ) : (
               <form className="newsletter" onSubmit={handleNewsletter}>
                 <label className="sr-only" htmlFor="nl">Email address</label>

@@ -3,13 +3,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import Visual from '../components/Visual.jsx';
 import SplitText from '../components/bits/SplitText.jsx';
 import { services as defaultservices } from '../data/content.js';
-import { useCms } from '../context/CmsContext.jsx';
+import { useCms, useLabels } from '../context/CmsContext.jsx';
 import { resolveMediaUrl } from '../config/api.js';
 
 const seeds = [0, 2, 3, 5, 1]; // palette indexes that stay visible on the dark section
 
 export default function Services() {
   const { content } = useCms();
+  const L = useLabels();
   const rawServices = content?.services || defaultservices;
   const services = Array.isArray(rawServices)
     ? rawServices
@@ -26,7 +27,7 @@ export default function Services() {
       <div className="wrap">
         <SplitText
           tag="h2"
-          text="Our services"
+          text={L.servicesTitle}
           splitType="chars"
           effect="rise"
           delay={30}
