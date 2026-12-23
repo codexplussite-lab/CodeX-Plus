@@ -404,7 +404,6 @@ export default function AdminPanel({ onBackToSite }) {
               { id: 'marquee', label: 'Primary Marquee Slider' },
               { id: 'services', label: 'Services' },
               { id: 'projects', label: 'Projects & Portfolio' },
-              { id: 'pricing', label: 'Pricing Tiers' },
               { id: 'team', label: 'Team Members' },
               { id: 'testimonials', label: 'Client Reviews' },
               { id: 'journal', label: 'Journal & Posts' },

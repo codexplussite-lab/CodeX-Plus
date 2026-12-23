@@ -21,7 +21,6 @@ const ALLOWED_CMS_TOP_KEYS = new Set([
   'posts',
   'partners',
   'clientLogos',
-  'pricing',
   'paymentPolicy',
   'privacyPolicy',
   'labels',

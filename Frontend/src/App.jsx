@@ -11,7 +11,6 @@ import About from './sections/About.jsx';
 import Statement from './sections/Statement.jsx';
 import Services from './sections/Services.jsx';
 import Projects from './sections/Projects.jsx';
-import PricingSection from './sections/PricingSection.jsx';
 import Faq from './sections/Faq.jsx';
 import Team from './sections/Team.jsx';
 import Testimonials from './sections/Testimonials.jsx';
@@ -106,7 +105,6 @@ function MainSite() {
         <Statement />
         <Services />
         <Projects />
-        <PricingSection />
         <Faq />
         <Team />
         <Testimonials />

@@ -80,13 +80,6 @@ export const posts = [];
 
 export const partners = [];
 
-export const pricing = {
-  sectionBadge: 'Commercial Plans',
-  title: 'Engagement Models & Retainers',
-  subtitle: '',
-  tiers: []
-};
-
 export const paymentPolicy = {
   title: 'Commercial & Payment Policy',
   badge: 'Payment Terms',

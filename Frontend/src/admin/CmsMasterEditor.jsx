@@ -409,7 +409,6 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
   const services = Array.isArray(rawServices) ? { items: rawServices } : { ...rawServices, items: Array.isArray(rawServices?.items) ? rawServices.items : DEFAULT_CMS_DATA.services };
   const rawTeam = cmsData?.team || DEFAULT_CMS_DATA.team;
   const team = Array.isArray(rawTeam) ? { members: rawTeam } : { ...rawTeam, members: Array.isArray(rawTeam?.members) ? rawTeam.members : DEFAULT_CMS_DATA.team };
-  const pricing = cmsData?.pricing || DEFAULT_CMS_DATA.pricing;
   const rawProjects = cmsData?.projects || DEFAULT_CMS_DATA.projects;
   const projects = Array.isArray(rawProjects) ? { items: rawProjects } : { ...rawProjects, items: Array.isArray(rawProjects?.items) ? rawProjects.items : DEFAULT_CMS_DATA.projects };
   const rawFaqs = cmsData?.faqs || DEFAULT_CMS_DATA.faqs;
@@ -444,9 +443,8 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
     { id: 'testimonials', name: 'Client Reviews', icon: MessageSquareQuote, count: `${testimonials?.items?.length || 5} Reviews` },
     { id: 'journal', name: 'Journal & Posts', icon: Layers, count: `${postsList.length} Posts` },
     { id: 'footer', name: 'Footer Marquee & Socials', icon: Share2, count: `${socialsList.length} Socials` },
-    { id: 'projects', name: 'Flagship Deployments', icon: FolderGit2, count: `${projects?.items?.length || 6} Projects` },
-    { id: 'pricing', name: 'Investment Sprints', icon: DollarSign, count: `${pricing?.tiers?.length || 3} Tiers` },
-    { id: 'team', name: 'Team Members', icon: Users, count: `${team?.members?.length || 8} Members` },
+    { id: 'projects', name: 'Flagship Deployments', icon: FolderGit2, count: `${projects?.items?.length || 0} Projects` },
+    { id: 'team', name: 'Team Members', icon: Users, count: `${team?.members?.length || 0} Members` },
     { id: 'faqs', name: 'Technical FAQs', icon: HelpCircle, count: `${faqs?.items?.length || 5} FAQs` },
     { id: 'brand', name: 'Global Brand & Hubs', icon: Globe, count: '9 Fields' },
     { id: 'labels', name: 'Site Text & Labels', icon: Type, count: '25 Labels' },
@@ -1547,181 +1545,6 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                     updateSectionField('team', 'members', newMembers);
                   }}
                 />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ================= 6. INVESTMENT TIERS & PRICING ================= */}
-      {activeSection === 'pricing' && (
-        <div className="bg-[#1f150c]/95 border border-[#e1dcc9]/20 rounded-3xl p-6 sm:p-8 space-y-6 text-xs font-mono shadow-2xl backdrop-blur-xl">
-          <div className="flex items-center justify-between pb-4 border-b border-[#e1dcc9]/15">
-            <div>
-              <h3 className="text-lg font-bold text-white font-sans">Investment Sprints & Architecture Tiers</h3>
-              <p className="text-[#e1dcc9]/70 text-xs">Configure the 3 flagship engagement plans, deliverable bullets, timelines, and prices.</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleResetSection('pricing')}
-              className="px-3 py-1.5 rounded-lg bg-[#e1dcc9]/10 hover:bg-[#e1dcc9]/20 text-[#e1dcc9] text-[11px] border border-[#e1dcc9]/20 cursor-pointer"
-            >
-              Reset Pricing Defaults
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Section Badge</label>
-              <input
-                type="text"
-                value={pricing.sectionBadge || ''}
-                onChange={(e) => updateSectionField('pricing', 'sectionBadge', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-2.5 text-white outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Section Title</label>
-              <input
-                type="text"
-                value={pricing.title || ''}
-                onChange={(e) => updateSectionField('pricing', 'title', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-2.5 text-white outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Section Subtitle</label>
-              <input
-                type="text"
-                value={pricing.subtitle || ''}
-                onChange={(e) => updateSectionField('pricing', 'subtitle', e.target.value)}
-                className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-2.5 text-white outline-none"
-              />
-            </div>
-          </div>
-
-          {/* 3 Tiers Detailed Cards */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 pt-4 border-t border-[#e1dcc9]/15">
-            {(pricing.tiers || []).map((tier, tIdx) => (
-              <div key={tier.id || tIdx} className={`p-5 rounded-2xl bg-[#140a28] border space-y-4 ${
-                tier.popular ? 'border-[#e1dcc9] shadow-[0_0_25px_rgba(212,197,169,0.25)]' : 'border-[#e1dcc9]/20'
-              }`}>
-                <div className="flex items-center justify-between">
-                  <span className="text-white font-bold text-base">{tier.name}</span>
-                  <label className="flex items-center gap-1.5 text-[10px] text-[#e1dcc9] cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={!!tier.popular}
-                      onChange={(e) => {
-                        const newTiers = [...pricing.tiers];
-                        newTiers[tIdx] = { ...newTiers[tIdx], popular: e.target.checked };
-                        updateSectionField('pricing', 'tiers', newTiers);
-                      }}
-                      className="rounded accent-[#e1dcc9]"
-                    />
-                    <span>Highlight</span>
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Price (e.g. $25,000+)</label>
-                    <input
-                      type="text"
-                      value={tier.price || ''}
-                      onChange={(e) => {
-                        const newTiers = [...pricing.tiers];
-                        newTiers[tIdx] = { ...newTiers[tIdx], price: e.target.value };
-                        updateSectionField('pricing', 'tiers', newTiers);
-                      }}
-                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white font-bold"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Period (e.g. per sprint)</label>
-                    <input
-                      type="text"
-                      value={tier.period || ''}
-                      onChange={(e) => {
-                        const newTiers = [...pricing.tiers];
-                        newTiers[tIdx] = { ...newTiers[tIdx], period: e.target.value };
-                        updateSectionField('pricing', 'tiers', newTiers);
-                      }}
-                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Timeline (e.g. 3–4 Weeks)</label>
-                    <input
-                      type="text"
-                      value={tier.timeline || ''}
-                      onChange={(e) => {
-                        const newTiers = [...pricing.tiers];
-                        newTiers[tIdx] = { ...newTiers[tIdx], timeline: e.target.value };
-                        updateSectionField('pricing', 'tiers', newTiers);
-                      }}
-                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-[#e1dcc9]"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Badge</label>
-                    <input
-                      type="text"
-                      value={tier.badge || ''}
-                      onChange={(e) => {
-                        const newTiers = [...pricing.tiers];
-                        newTiers[tIdx] = { ...newTiers[tIdx], badge: e.target.value };
-                        updateSectionField('pricing', 'tiers', newTiers);
-                      }}
-                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Description</label>
-                  <textarea
-                    rows={2}
-                    value={tier.description || ''}
-                    onChange={(e) => {
-                      const newTiers = [...pricing.tiers];
-                      newTiers[tIdx] = { ...newTiers[tIdx], description: e.target.value };
-                      updateSectionField('pricing', 'tiers', newTiers);
-                    }}
-                    className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white resize-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Deliverables (1 per line)</label>
-                  <textarea
-                    rows={4}
-                    value={Array.isArray(tier.features) ? tier.features.join('\n') : (tier.features || '')}
-                    onChange={(e) => {
-                      const newTiers = [...pricing.tiers];
-                      newTiers[tIdx] = { ...newTiers[tIdx], features: e.target.value.split('\n').filter(Boolean) };
-                      updateSectionField('pricing', 'tiers', newTiers);
-                    }}
-                    className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white resize-none font-mono text-[11px]"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">CTA Button Text</label>
-                  <input
-                    type="text"
-                    value={tier.ctaText || ''}
-                    onChange={(e) => {
-                      const newTiers = [...pricing.tiers];
-                      newTiers[tIdx] = { ...newTiers[tIdx], ctaText: e.target.value };
-                      updateSectionField('pricing', 'tiers', newTiers);
-                    }}
-                    className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white"
-                  />
-                </div>
               </div>
             ))}
           </div>

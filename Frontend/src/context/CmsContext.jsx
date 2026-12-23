@@ -108,7 +108,6 @@ export const DEFAULT_CMS_DATA = {
   testimonials: defaultData.testimonials,
   posts: defaultData.posts,
   partners: defaultData.partners,
-  pricing: defaultData.pricing,
   paymentPolicy: defaultData.paymentPolicy,
   privacyPolicy: defaultData.privacyPolicy,
   labels: defaultData.labels,
@@ -142,7 +141,7 @@ export function normalizeCmsPayload(raw, base = DEFAULT_CMS_DATA) {
   const next = { ...base };
 
   for (const [key, val] of Object.entries(raw)) {
-    if (val === undefined || val === null) continue;
+    if (val === undefined || val === null || key === 'pricing') continue;
 
     if (Array.isArray(DEFAULT_CMS_DATA[key])) {
       if (Array.isArray(val)) next[key] = val;
@@ -203,13 +202,6 @@ export function normalizeCmsPayload(raw, base = DEFAULT_CMS_DATA) {
       next[key] = { ...DEFAULT_CMS_DATA[key], ...(base[key] || {}), ...cleaned };
     } else if (key === 'settings' && typeof val === 'object' && !Array.isArray(val)) {
       next.settings = { ...DEFAULT_CMS_DATA.settings, ...(base.settings || {}), ...val };
-    } else if (key === 'pricing' && typeof val === 'object' && !Array.isArray(val)) {
-      next.pricing = {
-        ...DEFAULT_CMS_DATA.pricing,
-        ...(base.pricing || {}),
-        ...val,
-        tiers: Array.isArray(val.tiers) ? val.tiers : (base.pricing?.tiers || []),
-      };
     } else if ((key === 'paymentPolicy' || key === 'privacyPolicy') && typeof val === 'object' && !Array.isArray(val)) {
       next[key] = {
         ...DEFAULT_CMS_DATA[key],

@@ -293,6 +293,10 @@ class StorageEngine {
       content = this.data.cmsContent || null;
     }
 
+    if (content && 'pricing' in content) {
+      delete content.pricing;
+    }
+
     if (content && !this.cmsExtractedOnce) {
       this.cmsExtractedOnce = true;
       try {
