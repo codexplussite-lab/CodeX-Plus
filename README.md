@@ -1,6 +1,6 @@
-# CODEXX PLUS — Full-Stack Platform Monorepo
+# CODEXplus — Full-Stack Platform Monorepo
 
-Enterprise digital platform monorepo containing both the dark-luxury frontend application and high-performance Node.js/TypeScript REST API gateway.
+Enterprise digital platform monorepo for **CODEXplus** (`https://codexplus.site`), containing the React 19 frontend application and the Node.js/TypeScript Express + PostgreSQL REST API & CMS gateway.
 
 ---
 
@@ -8,20 +8,21 @@ Enterprise digital platform monorepo containing both the dark-luxury frontend ap
 
 ```
 CodeX-Plus/
-├── Frontend/           # React 19, Tailwind CSS v4, GSAP, OGL/WebGL Shaders
+├── Frontend/           # React 19, Vite, GSAP, Motion, Custom Design Tokens
 │   ├── src/
-│   │   ├── components/ # Specular cards, modals, depth carousel, navigation
-│   │   ├── pages/      # About Us, Services, Our Team, Contact flagship pages
-│   │   └── data/       # Static site data & team directory
-│   ├── public/         # High-resolution media, logos, and studio photography
-│   └── package.json
+│   │   ├── admin/      # Secure Admin Dashboard & Full-Site CMS Editor
+│   │   ├── components/ # Header, modals, preloader, motion primitives
+│   │   ├── context/    # Live CMS context, normalization & theme engine
+│   │   ├── sections/   # Hero, About, Services, Work, FAQ, Team, Journal, Footer
+│   │   └── data/       # Minimal structural schema & UI labels
+│   └── public/         # SEO files (robots.txt, sitemap.xml, llms.txt) & media
 │
-└── Backend/            # Express, TypeScript, Zod Schema Validation, Local DB
+└── Backend/            # Express, TypeScript, Zod Validation, PostgreSQL + JSON Fallback
     ├── src/
-    │   ├── controllers/# Inquiries, bookings, team, and services controllers
-    │   ├── routes/     # REST API routing (/api/health, /api/contact, etc.)
-    │   ├── db/         # Persistent JSON storage engine
-    │   └── middlewares/# Centralized error handling & Zod validator
+    │   ├── controllers/# Auth, inquiries, bookings, team & services controllers
+    │   ├── routes/     # REST API routing (/api/cms, /api/contact, /api/bookings, etc.)
+    │   ├── db/         # PostgreSQL + JSON dual persistence & base64 media extractor
+    │   └── security/   # Signed HMAC admin auth & rate limiting
     └── package.json
 ```
 

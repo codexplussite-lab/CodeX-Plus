@@ -4,12 +4,37 @@ import { requireAdmin } from '../security/adminAuth';
 
 const router = Router();
 
+const ALLOWED_CMS_TOP_KEYS = new Set([
+  'brand',
+  'hero',
+  'nav',
+  'searches',
+  'about',
+  'marqueeLines',
+  'primaryMarquee',
+  'services',
+  'projects',
+  'faqs',
+  'team',
+  'teamPrinciples',
+  'testimonials',
+  'posts',
+  'partners',
+  'clientLogos',
+  'pricing',
+  'paymentPolicy',
+  'privacyPolicy',
+  'labels',
+  'theme',
+  'settings',
+  'contact',
+  'footer',
+]);
+
 // GET /api/cms - Retrieve published CMS content
 router.get('/', async (_req: Request, res: Response) => {
   res.set({
-    'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
-    Pragma: 'no-cache',
-    Expires: '0',
+    'Cache-Control': 'no-cache, must-revalidate',
   });
   const content = await storage.getCmsContent();
   res.status(200).json({
@@ -29,7 +54,22 @@ router.put('/', requireAdmin, async (req: Request, res: Response) => {
     return;
   }
 
-  const updated = await storage.updateCmsContent(content);
+  const sanitized: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(content)) {
+    if (ALLOWED_CMS_TOP_KEYS.has(k) && v !== undefined) {
+      sanitized[k] = v;
+    }
+  }
+
+  if (Object.keys(sanitized).length === 0) {
+    res.status(400).json({
+      success: false,
+      message: 'CMS payload contained no recognized sections',
+    });
+    return;
+  }
+
+  const updated = await storage.updateCmsContent(sanitized);
   console.log(`[CMS] Content updated and published to ${storage.getEngineType()} storage.`);
 
   res.status(200).json({

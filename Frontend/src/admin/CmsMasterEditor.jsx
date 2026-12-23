@@ -661,20 +661,22 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               />
             </div>
             <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">San Francisco Flagship Address</label>
+              <label className="block text-[#e1dcc9] uppercase mb-2">Studio Address (Karachi / Headquarters)</label>
               <input
                 type="text"
-                value={brand.sfAddress || ''}
-                onChange={(e) => updateSectionField('brand', 'sfAddress', e.target.value)}
+                placeholder="R-591, F.B Area Block 20, Karachi, Sindh, Pakistan"
+                value={brand.address || brand.sfAddress || ''}
+                onChange={(e) => updateSectionField('brand', 'address', e.target.value)}
                 className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
               />
             </div>
             <div>
-              <label className="block text-[#e1dcc9] uppercase mb-2">Zurich Systems Lab Address</label>
+              <label className="block text-[#e1dcc9] uppercase mb-2">WhatsApp Direct Number (for Click-to-Chat)</label>
               <input
                 type="text"
-                value={brand.zurichAddress || ''}
-                onChange={(e) => updateSectionField('brand', 'zurichAddress', e.target.value)}
+                placeholder="+923253315524"
+                value={brand.whatsapp || ''}
+                onChange={(e) => updateSectionField('brand', 'whatsapp', e.target.value)}
                 className="w-full bg-[#000000] border border-[#e1dcc9]/25 rounded-xl px-4 py-3 text-white focus:border-[#e1dcc9] outline-none"
               />
             </div>
@@ -1860,6 +1862,20 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-[#e1dcc9]"
                     />
                   </div>
+                  <div>
+                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Live Project / Case Study URL (Optional)</label>
+                    <input
+                      type="url"
+                      placeholder="https://example.com"
+                      value={proj.url || proj.link || ''}
+                      onChange={(e) => {
+                        const newItems = [...projects.items];
+                        newItems[pIdx] = { ...newItems[pIdx], url: e.target.value, link: e.target.value };
+                        updateSectionField('projects', 'items', newItems);
+                      }}
+                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white"
+                    />
+                  </div>
                 </div>
 
                 <MediaDropzone
@@ -2840,6 +2856,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       className="bg-[#000000] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white text-xs"
                     >
                       <option value="x">X / Twitter</option>
+                      <option value="facebook">Facebook</option>
                       <option value="linkedin">LinkedIn</option>
                       <option value="github">GitHub</option>
                       <option value="dribbble">Dribbble</option>

@@ -12,14 +12,17 @@ export default function Journal() {
   const { content } = useCms();
   const L = useLabels();
   const rawPartners = content?.partners || defaultpartners;
-  const partners = Array.isArray(rawPartners) && rawPartners.length > 0
+  const partners = Array.isArray(rawPartners)
     ? rawPartners.map(p => (typeof p === 'string' ? p : p?.name || p?.label || '')).filter(Boolean)
-    : defaultpartners;
+    : [];
 
   const rawPosts = content?.posts || defaultposts;
-  const posts = Array.isArray(rawPosts) && rawPosts.length > 0 ? rawPosts : defaultposts;
+  const posts = (Array.isArray(rawPosts) ? rawPosts : []).filter(p => p && p.title);
 
   const [selectedIdx, setSelectedIdx] = useState(null);
+  const [brokenImgs, setBrokenImgs] = useState({});
+
+  if (posts.length === 0 && partners.length === 0) return null;
 
   const openArticle = (e, index) => {
     if (e) e.preventDefault();
@@ -28,73 +31,82 @@ export default function Journal() {
 
   return (
     <section className="journal section" id="journal">
-      <div className="wrap">
-        <div className="journal__head">
-          <SplitText
-            tag="h2"
-            text={L.journalTitle}
-            splitType="words"
-            effect="rise"
-            delay={60}
-            textAlign="left"
-            className="section-title"
-            rootMargin="-60px"
-          />
-          <a
-            className="link-arrow"
-            href="#journal"
-            onClick={e => openArticle(e, 0)}
-          >
-            {L.journalCta} <span aria-hidden="true">→</span>
-          </a>
-        </div>
-        <div className="journal__grid">
-          {posts.map((p, i) => (
-            <AnimatedContent
-              key={p.id || `${p.title}-${i}`}
-              distance={70}
-              duration={0.9}
-              delay={i * 0.1}
-              blur={8}
-              className={i === 0 ? 'journal__cell journal__cell--lead' : 'journal__cell'}
+      {posts.length > 0 && (
+        <div className="wrap">
+          <div className="journal__head">
+            <SplitText
+              tag="h2"
+              text={L.journalTitle}
+              splitType="words"
+              effect="rise"
+              delay={60}
+              textAlign="left"
+              className="section-title"
+              rootMargin="-60px"
+            />
+            <a
+              className="link-arrow"
+              href="#journal-1"
+              onClick={e => openArticle(e, 0)}
             >
-              <article className="post" data-cursor="Read">
-                <a
-                  href={`#journal-${i + 1}`}
-                  onClick={e => openArticle(e, i)}
-                  aria-label={`Read article: ${p.title}`}
+              {L.journalCta} <span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <div className="journal__grid">
+            {posts.map((p, i) => {
+              const imgUrl = resolveMediaUrl(p.image);
+              const showImg = Boolean(imgUrl && !brokenImgs[imgUrl]);
+              return (
+                <AnimatedContent
+                  key={p.id || `${p.title}-${i}`}
+                  distance={60}
+                  duration={0.85}
+                  delay={i * 0.08}
+                  blur={6}
+                  className={i === 0 ? 'journal__cell journal__cell--lead' : 'journal__cell'}
                 >
-                  <div className="post__media">
-                    {p.image ? (
-                      <img
-                        src={resolveMediaUrl(p.image)}
-                        alt={p.title}
-                        className="visual"
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                    ) : (
-                      <Visual seed={i + 12} />
-                    )}
-                  </div>
-                  <div className="post__meta-row">
-                    {p.category && <span className="post__category">{p.category}</span>}
-                    <time>{p.date}</time>
-                    {p.readTime && <span className="post__readtime">• {p.readTime}</span>}
-                  </div>
-                  <h3>{p.title}</h3>
-                  <p>{p.excerpt}</p>
-                  <span className="post__read-cta">
-                    Read Article <span aria-hidden="true">→</span>
-                  </span>
-                </a>
-              </article>
-            </AnimatedContent>
-          ))}
+                  <article className="post" data-cursor="Read">
+                    <a
+                      href={`#journal-${i + 1}`}
+                      onClick={e => openArticle(e, i)}
+                      aria-label={`Read article: ${p.title}`}
+                    >
+                      <div className="post__media">
+                        {showImg ? (
+                          <img
+                            src={imgUrl}
+                            alt={p.title}
+                            loading="lazy"
+                            decoding="async"
+                            onError={() => setBrokenImgs(prev => ({ ...prev, [imgUrl]: true }))}
+                            className="visual"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        ) : (
+                          <Visual seed={i + 12} />
+                        )}
+                      </div>
+                      <div className="post__meta-row">
+                        {p.category && <span className="post__category">{p.category}</span>}
+                        {p.date && <time>{p.date}</time>}
+                        {p.readTime && <span className="post__readtime">• {p.readTime}</span>}
+                      </div>
+                      <h3>{p.title}</h3>
+                      {p.excerpt && <p>{p.excerpt}</p>}
+                      <span className="post__read-cta">
+                        Read Article <span aria-hidden="true">→</span>
+                      </span>
+                    </a>
+                  </article>
+                </AnimatedContent>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
       {partners.length > 0 && (
-        <div className="partners" aria-label="Clients">
+        <div className="partners" role="region" aria-label="Clients and partners">
           <ScrollVelocity
             texts={[partners.join('   /   ')]}
             velocity={40}

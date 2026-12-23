@@ -8,11 +8,13 @@ import {
 } from '../controllers/booking.controller';
 import { validateBody } from '../middlewares/validate';
 import { requireAdmin } from '../security/adminAuth';
+import { createRateLimiter } from '../middlewares/rateLimit';
 
 const router = Router();
+const bookingLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20 });
 
 // POST /api/bookings - Request a discovery call
-router.post('/', validateBody(bookingSchema), handleBookingSubmit);
+router.post('/', bookingLimiter, validateBody(bookingSchema), handleBookingSubmit);
 
 // GET /api/bookings - Retrieve booking requests
 router.get('/', requireAdmin, getBookingsList);

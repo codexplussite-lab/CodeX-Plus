@@ -277,7 +277,7 @@ export const ScrollVelocity = ({
   const hoveredRef = useRef(false);
 
   return (
-    <section
+  <div
       style={{ width: '100%', ...(fadeEdges ? { WebkitMaskImage: FADE_MASK, maskImage: FADE_MASK } : {}) }}
       onPointerEnter={() => {
         hoveredRef.current = true;
@@ -315,7 +315,7 @@ export const ScrollVelocity = ({
           {text}
         </VelocityText>
       ))}
-    </section>
+    </div>
   );
 };
 

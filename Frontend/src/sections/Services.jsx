@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import Visual from '../components/Visual.jsx';
 import SplitText from '../components/bits/SplitText.jsx';
@@ -6,21 +6,34 @@ import { services as defaultservices } from '../data/content.js';
 import { useCms, useLabels } from '../context/CmsContext.jsx';
 import { resolveMediaUrl } from '../config/api.js';
 
-const seeds = [0, 2, 3, 5, 1]; // palette indexes that stay visible on the dark section
+const seeds = [0, 2, 3, 5, 1];
 
 export default function Services() {
   const { content } = useCms();
   const L = useLabels();
   const rawServices = content?.services || defaultservices;
-  const services = Array.isArray(rawServices)
+  const services = (Array.isArray(rawServices)
     ? rawServices
     : Array.isArray(rawServices?.items)
       ? rawServices.items
-      : defaultservices;
+      : []
+  ).filter(s => s && s.title);
 
   const [active, setActive] = useState(0);
+  const [brokenImages, setBrokenImages] = useState({});
+
   const safeActive = services.length > 0 ? Math.min(active, services.length - 1) : 0;
   const currentService = services[safeActive];
+  const currentImgUrl = resolveMediaUrl(currentService?.image);
+  const hasCurrentImg = Boolean(currentImgUrl && !brokenImages[currentImgUrl]);
+
+  useEffect(() => {
+    if (active >= services.length && services.length > 0) {
+      setActive(0);
+    }
+  }, [services.length, active]);
+
+  if (services.length === 0) return null;
 
   return (
     <section className="services section" id="services">
@@ -39,22 +52,23 @@ export default function Services() {
           <ul className="services__list">
             {services.map((s, i) => {
               const open = safeActive === i;
-              const bodyText = s.body || s.desc || '';
+              const bodyText = s.body || s.desc || s.description || '';
               const tagsList = Array.isArray(s.tags)
                 ? s.tags.filter(Boolean)
                 : typeof s.tags === 'string'
                   ? s.tags.split(',').map(t => t.trim()).filter(Boolean)
                   : [];
+              const mobileImgUrl = resolveMediaUrl(s.image);
+              const showMobileImg = Boolean(mobileImgUrl && !brokenImages[mobileImgUrl]);
 
               return (
                 <li key={s.id || `${s.title}-${i}`} className={`service ${open ? 'is-open' : ''}`}>
                   <h3>
                     <button
+                      type="button"
                       className="service__head"
                       aria-expanded={open}
                       aria-controls={`service-${i}`}
-                      onMouseEnter={() => window.matchMedia('(hover: hover)').matches && setActive(i)}
-                      onFocus={() => setActive(i)}
                       onClick={() => setActive(i)}
                     >
                       <span className="service__idx">{s.num || String(i + 1).padStart(2, '0')}</span>
@@ -70,19 +84,24 @@ export default function Services() {
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                       >
                         <p>{bodyText}</p>
-                        <ul className="tags">
-                          {tagsList.map(t => (
-                            <li key={t}>{t}</li>
-                          ))}
-                        </ul>
-                        {s.image && (
+                        {tagsList.length > 0 && (
+                          <ul className="tags">
+                            {tagsList.map(t => (
+                              <li key={t}>{t}</li>
+                            ))}
+                          </ul>
+                        )}
+                        {showMobileImg && (
                           <div className="service__mobile-media">
                             <img
-                              src={resolveMediaUrl(s.image)}
+                              src={mobileImgUrl}
                               alt={s.title}
+                              loading="lazy"
+                              decoding="async"
+                              onError={() => setBrokenImages(prev => ({ ...prev, [mobileImgUrl]: true }))}
                               style={{ width: '100%', borderRadius: '1rem', aspectRatio: '16 / 10', objectFit: 'cover', marginBottom: '1.2rem' }}
                             />
                           </div>
@@ -98,17 +117,20 @@ export default function Services() {
           <div className="services__visual" aria-hidden="true">
             <AnimatePresence mode="sync">
               <motion.div
-                key={`${safeActive}-${currentService?.image || 'seed'}`}
+                key={`${safeActive}-${hasCurrentImg ? currentImgUrl : 'seed'}`}
                 className="services__frame"
-                initial={{ opacity: 0, scale: 1.06, filter: 'blur(6px)' }}
-                animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, scale: 0.98, filter: 'blur(4px)' }}
-                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                initial={{ opacity: 0, scale: 1.04 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               >
-                {currentService?.image ? (
+                {hasCurrentImg ? (
                   <img
-                    src={resolveMediaUrl(currentService.image)}
-                    alt={currentService.title || 'Service preview'}
+                    src={currentImgUrl}
+                    alt={currentService?.title || 'Service preview'}
+                    loading="lazy"
+                    decoding="async"
+                    onError={() => setBrokenImages(prev => ({ ...prev, [currentImgUrl]: true }))}
                     className="visual"
                     style={{ objectFit: 'cover', width: '100%', height: '100%' }}
                   />

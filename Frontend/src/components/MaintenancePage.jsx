@@ -1,8 +1,8 @@
 import React from 'react';
 
 export default function MaintenancePage({ brand }) {
-  const siteName = brand?.name || 'CODEX+';
-  const email = 'info@codexplus.site';
+  const siteName = brand?.name || 'CODEXplus';
+  const email = brand?.email || brand?.primaryEmail || 'info@codexplus.site';
 
   return (
     <div

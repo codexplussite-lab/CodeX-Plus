@@ -1,4 +1,4 @@
-# CODEXplus — https://codexplus.site
+# CODEXplus - https://codexplus.site
 User-agent: *
 Allow: /
 Disallow: /admin

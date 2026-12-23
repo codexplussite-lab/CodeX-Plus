@@ -16,6 +16,51 @@ function renderInlineFormatting(text) {
   });
 }
 
+function sanitizeRichHtml(rawHtml = '') {
+  if (typeof DOMParser === 'undefined') return '';
+  const doc = new DOMParser().parseFromString(rawHtml, 'text/html');
+  const allowedTags = new Set([
+    'p', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'blockquote',
+    'strong', 'b', 'em', 'i', 'code', 'pre', 'br', 'hr', 'a', 'img', 'figure', 'figcaption', 'span', 'div'
+  ]);
+  const isSafeUrl = url => /^(\/|https?:\/\/|mailto:|tel:|data:image\/)/i.test(String(url || '').trim());
+
+  const cleanNode = node => {
+    const children = Array.from(node.childNodes);
+    for (const child of children) {
+      if (child.nodeType === 1) {
+        const tag = child.tagName.toLowerCase();
+        if (!allowedTags.has(tag)) {
+          child.remove();
+          continue;
+        }
+        for (const attr of Array.from(child.attributes)) {
+          const name = attr.name.toLowerCase();
+          if (name.startsWith('on') || name === 'style' || name === 'srcdoc') {
+            child.removeAttribute(attr.name);
+          } else if ((name === 'href' || name === 'src') && !isSafeUrl(attr.value)) {
+            child.removeAttribute(attr.name);
+          } else if (!['href', 'src', 'alt', 'title', 'class'].includes(name)) {
+            child.removeAttribute(attr.name);
+          }
+        }
+        if (tag === 'a') {
+          child.setAttribute('rel', 'noopener noreferrer');
+          if (/^https?:\/\//i.test(child.getAttribute('href') || '')) {
+            child.setAttribute('target', '_blank');
+          }
+        }
+        cleanNode(child);
+      } else if (child.nodeType === 8) {
+        child.remove();
+      }
+    }
+  };
+
+  cleanNode(doc.body);
+  return doc.body.innerHTML;
+}
+
 function renderArticleBody(bodyText, excerptText) {
   const source = (bodyText && String(bodyText).trim()) || '';
   if (!source) {
@@ -26,12 +71,12 @@ function renderArticleBody(bodyText, excerptText) {
     );
   }
 
-  // Support simple HTML if user entered HTML tags from rich text
+  // Support sanitized HTML if user entered HTML tags from rich text
   if (/<(p|h1|h2|h3|ul|ol|li|blockquote|img|div)\b/i.test(source)) {
     return (
       <div
         className="journal-modal__prose"
-        dangerouslySetInnerHTML={{ __html: source }}
+        dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(source) }}
       />
     );
   }
@@ -54,10 +99,10 @@ function renderArticleBody(bodyText, excerptText) {
           return <blockquote key={bIdx}>{renderInlineFormatting(block.slice(2))}</blockquote>;
         }
         const imgMatch = block.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
-        if (imgMatch) {
+        if (imgMatch && /^(\/|https?:\/\/|data:image\/)/i.test(imgMatch[2].trim())) {
           return (
             <figure key={bIdx} className="journal-modal__inline-figure">
-              <img src={imgMatch[2]} alt={imgMatch[1] || 'Article illustration'} />
+              <img src={resolveMediaUrl(imgMatch[2])} alt={imgMatch[1] || 'Article illustration'} loading="lazy" decoding="async" />
               {imgMatch[1] && <figcaption>{imgMatch[1]}</figcaption>}
             </figure>
           );
@@ -249,9 +294,9 @@ export default function JournalArticleModal({ posts = [], activeIndex, onClose, 
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.12, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                   >
-                    <h1 id="journal-modal-title" className="journal-modal__title">
+                    <h2 id="journal-modal-title" className="journal-modal__title">
                       {post.title}
-                    </h1>
+                    </h2>
                     {post.excerpt && post.body && (
                       <p className="journal-modal__subtitle">{post.excerpt}</p>
                     )}

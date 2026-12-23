@@ -8,26 +8,19 @@ import {
   Settings,
   LogOut,
   ArrowLeft,
-  ExternalLink,
-  Plus,
   Trash2,
-  Check,
   RefreshCw,
   Search,
-  CheckCircle2,
-  Clock,
-  Sparkles,
-  Phone,
-  MapPin,
-  X,
+  Calendar,
   Activity
 } from 'lucide-react';
 import AdminLogin from './AdminLogin';
 import { useCms } from '../context/CmsContext';
-import { adminHeaders, clearAdminToken } from '../config/api';
+import { apiUrl, adminHeaders, clearAdminToken, getAdminToken } from '../config/api';
 
 export default function AdminPanel({ onBackToSite }) {
   const [user, setUser] = useState(null);
+  const [verifyingSession, setVerifyingSession] = useState(true);
   const { content: cmsContent, updateContent: updateCmsContent, refreshContent } = useCms();
   const [cmsData, setCmsData] = useState(() => cmsContent);
   const [activeTab, setActiveTab] = useState('overview');
@@ -35,27 +28,47 @@ export default function AdminPanel({ onBackToSite }) {
   const [cmsPublishing, setCmsPublishing] = useState(false);
   const [alert, setAlert] = useState(null);
 
-  // Stats and Inquiries state
   const [stats, setStats] = useState({
     inquiriesCount: 0,
     pendingInquiries: 0,
+    bookingsCount: 0,
+    pendingBookings: 0,
     subscribersCount: 0,
-    servicesCount: 4,
-    projectsCount: 6,
-    teamCount: 7,
+    servicesCount: 0,
+    projectsCount: 0,
+    teamCount: 0,
   });
 
   const [inquiries, setInquiries] = useState([]);
+  const [bookings, setBookings] = useState([]);
   const [subscribers, setSubscribers] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedInquiry, setSelectedInquiry] = useState(null);
 
   useEffect(() => {
     if (cmsContent) {
       setCmsData(cmsContent);
     }
   }, [cmsContent]);
+
+  useEffect(() => {
+    const token = getAdminToken();
+    if (!token) {
+      setVerifyingSession(false);
+      return;
+    }
+    fetch(apiUrl('/api/auth/verify'), { headers: adminHeaders() })
+      .then(res => (res.ok ? res.json() : null))
+      .then(json => {
+        if (json?.success && json.user) {
+          setUser(json.user);
+        } else {
+          clearAdminToken();
+        }
+      })
+      .catch(() => {})
+      .finally(() => setVerifyingSession(false));
+  }, []);
 
   const signOut = () => {
     clearAdminToken();
@@ -65,14 +78,14 @@ export default function AdminPanel({ onBackToSite }) {
   const loadBackendData = async () => {
     setLoadingData(true);
     try {
-      const [statsRes, inqRes, subRes] = await Promise.all([
-        fetch('/api/stats').catch(() => null),
-        fetch('/api/contact', { headers: adminHeaders() }).catch(() => null),
-        fetch('/api/newsletter', { headers: adminHeaders() }).catch(() => null),
+      const [statsRes, inqRes, bookRes, subRes] = await Promise.all([
+        fetch(apiUrl('/api/stats'), { headers: adminHeaders() }).catch(() => null),
+        fetch(apiUrl('/api/contact'), { headers: adminHeaders() }).catch(() => null),
+        fetch(apiUrl('/api/bookings'), { headers: adminHeaders() }).catch(() => null),
+        fetch(apiUrl('/api/newsletter'), { headers: adminHeaders() }).catch(() => null),
       ]);
 
-      // Session expired or invalid: send the admin back to the login screen
-      if (inqRes?.status === 401 || subRes?.status === 401) {
+      if (inqRes?.status === 401 || subRes?.status === 401 || statsRes?.status === 401) {
         signOut();
         return;
       }
@@ -81,12 +94,14 @@ export default function AdminPanel({ onBackToSite }) {
         const sJson = await statsRes.json();
         if (sJson.success && sJson.data) setStats(sJson.data);
       }
-
       if (inqRes?.ok) {
         const iJson = await inqRes.json();
         if (iJson.success && Array.isArray(iJson.data)) setInquiries(iJson.data);
       }
-
+      if (bookRes?.ok) {
+        const bJson = await bookRes.json();
+        if (bJson.success && Array.isArray(bJson.data)) setBookings(bJson.data);
+      }
       if (subRes?.ok) {
         const subJson = await subRes.json();
         if (subJson.success && Array.isArray(subJson.data)) setSubscribers(subJson.data);
@@ -104,6 +119,11 @@ export default function AdminPanel({ onBackToSite }) {
     }
   }, [user]);
 
+  const showTempAlert = (type, text, ms = 4000) => {
+    setAlert({ type, text });
+    setTimeout(() => setAlert(null), ms);
+  };
+
   const handlePublishCms = async () => {
     setCmsPublishing(true);
     setAlert(null);
@@ -111,40 +131,95 @@ export default function AdminPanel({ onBackToSite }) {
       const res = await updateCmsContent(cmsData);
       if (res && res.success !== false) {
         await refreshContent();
-        setAlert({ type: 'success', text: 'CODEX+ live website content published & cache revalidated!' });
+        showTempAlert('success', 'CODEXplus live website content published & synced!', 5000);
       } else if (res?.status === 401) {
         signOut();
       } else {
-        setAlert({ type: 'error', text: res?.error || 'Failed to publish CMS content.' });
+        showTempAlert('error', res?.error || 'Failed to publish CMS content.', 5000);
       }
     } catch {
-      setAlert({ type: 'error', text: 'Network error publishing CMS content.' });
+      showTempAlert('error', 'Network error publishing CMS content.', 5000);
     } finally {
       setCmsPublishing(false);
-      setTimeout(() => setAlert(null), 5000);
     }
   };
 
   const handleUpdateInquiryStatus = async (id, status) => {
     try {
-      const res = await fetch(`/api/contact/${id}`, {
+      const res = await fetch(apiUrl(`/api/contact/${id}`), {
         method: 'PATCH',
         headers: adminHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ status }),
       }).catch(() => null);
-
-      if (res?.status === 401) {
-        signOut();
-        return;
+      if (res?.status === 401) return signOut();
+      if (res?.ok) {
+        setInquiries(prev => prev.map(item => (item.id === id ? { ...item, status } : item)));
+        showTempAlert('success', `Inquiry marked as ${status}.`);
       }
-
-      setInquiries(prev => prev.map(item => item.id === id ? { ...item, status } : item));
-      setAlert({ type: 'success', text: `Inquiry status updated to ${status}.` });
-      setTimeout(() => setAlert(null), 3000);
     } catch {
-      // Ignore
+      // ignore
     }
   };
+
+  const handleDeleteInquiry = async (id) => {
+    if (!window.confirm('Delete this inquiry permanently?')) return;
+    const res = await fetch(apiUrl(`/api/contact/${id}`), {
+      method: 'DELETE',
+      headers: adminHeaders(),
+    }).catch(() => null);
+    if (res?.status === 401) return signOut();
+    if (res?.ok) {
+      setInquiries(prev => prev.filter(item => item.id !== id));
+      showTempAlert('success', 'Inquiry deleted.');
+    }
+  };
+
+  const handleUpdateBookingStatus = async (id, status) => {
+    const res = await fetch(apiUrl(`/api/bookings/${id}`), {
+      method: 'PATCH',
+      headers: adminHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ status }),
+    }).catch(() => null);
+    if (res?.status === 401) return signOut();
+    if (res?.ok) {
+      setBookings(prev => prev.map(b => (b.id === id ? { ...b, status } : b)));
+      showTempAlert('success', `Booking marked as ${status}.`);
+    }
+  };
+
+  const handleDeleteBooking = async (id) => {
+    if (!window.confirm('Delete this booking permanently?')) return;
+    const res = await fetch(apiUrl(`/api/bookings/${id}`), {
+      method: 'DELETE',
+      headers: adminHeaders(),
+    }).catch(() => null);
+    if (res?.status === 401) return signOut();
+    if (res?.ok) {
+      setBookings(prev => prev.filter(b => b.id !== id));
+      showTempAlert('success', 'Booking deleted.');
+    }
+  };
+
+  const handleDeleteSubscriber = async (id) => {
+    if (!window.confirm('Remove this subscriber from the newsletter list?')) return;
+    const res = await fetch(apiUrl(`/api/newsletter/${id}`), {
+      method: 'DELETE',
+      headers: adminHeaders(),
+    }).catch(() => null);
+    if (res?.status === 401) return signOut();
+    if (res?.ok) {
+      setSubscribers(prev => prev.filter(s => s.id !== id));
+      showTempAlert('success', 'Subscriber removed.');
+    }
+  };
+
+  if (verifyingSession) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#f3f4f6', color: '#111827', fontFamily: 'var(--body)' }}>
+        <p style={{ fontWeight: 600 }}>Verifying administrator session...</p>
+      </div>
+    );
+  }
 
   if (!user) {
     return <AdminLogin onLogin={setUser} onBackToSite={onBackToSite} />;
@@ -156,14 +231,22 @@ export default function AdminPanel({ onBackToSite }) {
     return inq.name?.toLowerCase().includes(q) || inq.email?.toLowerCase().includes(q) || inq.message?.toLowerCase().includes(q);
   });
 
+  const liveProjectsCount = Array.isArray(cmsData?.projects)
+    ? cmsData.projects.length
+    : Array.isArray(cmsData?.projects?.items)
+      ? cmsData.projects.items.length
+      : stats.projectsCount || 0;
+
   return (
     <div style={{
-      '--paper': '#edeef1',
-      '--paper-2': '#e1e3e9',
-      '--white': '#fafafb',
-      '--ink': '#15171c',
-      '--ink-soft': '#4a4f5c',
-      '--line': 'rgba(21, 23, 28, 0.14)',
+      '--paper': '#f3f4f6',
+      '--paper-2': '#e5e7eb',
+      '--white': '#ffffff',
+      '--ink': '#111827',
+      '--ink-soft': '#4b5563',
+      '--line': 'rgba(17, 24, 39, 0.14)',
+      '--admin-accent': '#412D15',
+      '--admin-danger': '#b91c1c',
       minHeight: '100vh',
       background: 'var(--paper)',
       color: 'var(--ink)',
@@ -177,34 +260,37 @@ export default function AdminPanel({ onBackToSite }) {
         borderBottom: '1.5px solid var(--line)',
         padding: '0.9rem clamp(1rem, 3vw, 2.5rem)',
         display: 'flex',
+        flexWrap: 'wrap',
+        gap: '0.75rem',
         alignItems: 'center',
         justifyContent: 'space-between',
         position: 'sticky',
         top: 0,
         zIndex: 50
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem', flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
             <span style={{
               width: '1.1rem',
               height: '1.1rem',
-              background: 'var(--blue)',
+              background: 'var(--admin-accent)',
               borderRadius: '50% 50% 50% 0',
               transform: 'rotate(-45deg)'
             }} />
             <span style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: '1.3rem', letterSpacing: '-0.03em' }}>
-              Codex Studio Admin
+              CODEXplus Admin
             </span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'rgba(225, 220, 201, 0.08)', padding: '0.2rem 0.6rem', borderRadius: '999px', fontSize: '0.75rem', color: 'var(--blue)', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: '#ecfdf5', border: '1px solid #a7f3d0', padding: '0.2rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', color: '#065f46', fontWeight: 700 }}>
             <Activity size={12} />
             <span>Backend Connected</span>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <button
+            type="button"
             onClick={onBackToSite}
             style={{
               display: 'inline-flex',
@@ -212,7 +298,7 @@ export default function AdminPanel({ onBackToSite }) {
               gap: '0.4rem',
               fontSize: '0.85rem',
               fontWeight: 600,
-              padding: '0.4rem 0.9rem',
+              padding: '0.45rem 0.95rem',
               borderRadius: '999px',
               border: '1.5px solid var(--line)',
               background: 'transparent',
@@ -225,6 +311,7 @@ export default function AdminPanel({ onBackToSite }) {
           </button>
 
           <button
+            type="button"
             onClick={signOut}
             style={{
               display: 'inline-flex',
@@ -232,10 +319,10 @@ export default function AdminPanel({ onBackToSite }) {
               gap: '0.4rem',
               fontSize: '0.85rem',
               fontWeight: 600,
-              padding: '0.4rem 0.9rem',
+              padding: '0.45rem 0.95rem',
               borderRadius: '999px',
               background: 'var(--ink)',
-              color: 'var(--paper)',
+              color: '#ffffff',
               cursor: 'pointer',
               border: 'none'
             }}
@@ -249,193 +336,154 @@ export default function AdminPanel({ onBackToSite }) {
       {/* Main Container */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'clamp(14rem, 18vw, 18rem) 1fr',
+        gridTemplateColumns: 'clamp(14.5rem, 19vw, 18rem) 1fr',
         flex: 1
       }}>
         {/* Sidebar Nav */}
         <aside style={{
           background: 'var(--white)',
           borderRight: '1.5px solid var(--line)',
-          padding: '1.8rem 1.2rem',
+          padding: '1.5rem 1rem',
           display: 'flex',
           flexDirection: 'column',
-          gap: '0.5rem'
+          gap: '0.4rem'
         }}>
-          <button
-            onClick={() => setActiveTab('overview')}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.75rem',
-              padding: '0.75rem 1rem',
-              borderRadius: '0.75rem',
-              fontSize: '0.95rem',
-              fontWeight: 600,
-              textAlign: 'left',
-              cursor: 'pointer',
-              border: 'none',
-              background: activeTab === 'overview' ? 'var(--blue)' : 'transparent',
-              color: activeTab === 'overview' ? '#fff' : 'var(--ink)'
-            }}
-          >
-            <LayoutDashboard size={18} />
-            <span>Overview & Health</span>
-          </button>
+          {[
+            { id: 'overview', label: 'Overview & Health', icon: LayoutDashboard },
+            { id: 'inquiries', label: 'Client Inquiries', icon: Mail, badge: inquiries.length },
+            { id: 'bookings', label: 'Call Bookings', icon: Calendar, badge: bookings.length },
+            { id: 'subscribers', label: 'Newsletter List', icon: Users, badge: subscribers.length },
+            { id: 'cms', label: 'Live CMS Studio', icon: Sliders },
+          ].map(item => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '0.7rem 0.95rem',
+                  borderRadius: '0.75rem',
+                  fontSize: '0.92rem',
+                  fontWeight: 600,
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  border: 'none',
+                  background: isActive ? 'var(--admin-accent)' : 'transparent',
+                  color: isActive ? '#ffffff' : 'var(--ink)'
+                }}
+              >
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
+                  <Icon size={17} />
+                  <span>{item.label}</span>
+                </span>
+                {item.badge > 0 && (
+                  <span style={{
+                    background: isActive ? 'rgba(255,255,255,0.22)' : 'var(--paper-2)',
+                    color: isActive ? '#ffffff' : 'var(--ink)',
+                    padding: '0.1rem 0.5rem',
+                    borderRadius: '999px',
+                    fontSize: '0.75rem',
+                    fontWeight: 700
+                  }}>
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
 
-          <button
-            onClick={() => setActiveTab('inquiries')}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '0.75rem 1rem',
-              borderRadius: '0.75rem',
-              fontSize: '0.95rem',
-              fontWeight: 600,
-              textAlign: 'left',
-              cursor: 'pointer',
-              border: 'none',
-              background: activeTab === 'inquiries' ? 'var(--blue)' : 'transparent',
-              color: activeTab === 'inquiries' ? '#fff' : 'var(--ink)'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <Mail size={18} />
-              <span>Client Inquiries</span>
-            </div>
-            {inquiries.length > 0 && (
-              <span style={{
-                background: activeTab === 'inquiries' ? 'rgba(255,255,255,0.25)' : 'var(--paper-2)',
-                padding: '0.1rem 0.5rem',
-                borderRadius: '999px',
-                fontSize: '0.75rem'
-              }}>
-                {inquiries.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('subscribers')}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.75rem',
-              padding: '0.75rem 1rem',
-              borderRadius: '0.75rem',
-              fontSize: '0.95rem',
-              fontWeight: 600,
-              textAlign: 'left',
-              cursor: 'pointer',
-              border: 'none',
-              background: activeTab === 'subscribers' ? 'var(--blue)' : 'transparent',
-              color: activeTab === 'subscribers' ? '#fff' : 'var(--ink)'
-            }}
-          >
-            <Users size={18} />
-            <span>Newsletter List</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('cms')}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.75rem',
-              padding: '0.75rem 1rem',
-              borderRadius: '0.75rem',
-              fontSize: '0.95rem',
-              fontWeight: 600,
-              textAlign: 'left',
-              cursor: 'pointer',
-              border: 'none',
-              background: activeTab === 'cms' ? 'var(--blue)' : 'transparent',
-              color: activeTab === 'cms' ? '#fff' : 'var(--ink)'
-            }}
-          >
-            <Sliders size={18} />
-            <span>Live CMS Studio</span>
-          </button>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', paddingLeft: '0.75rem', borderLeft: '2px solid rgba(99,102,241,0.2)', marginLeft: '0.75rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', paddingLeft: '0.75rem', borderLeft: '2px solid rgba(65, 45, 21, 0.25)', marginLeft: '0.75rem', marginBlock: '0.35rem' }}>
             {[
               { id: 'hero', label: 'Hero Section' },
               { id: 'about', label: 'Key Metrics & About' },
               { id: 'marquee', label: 'Primary Marquee Slider' },
               { id: 'services', label: 'Services' },
+              { id: 'projects', label: 'Projects & Portfolio' },
+              { id: 'pricing', label: 'Pricing Tiers' },
+              { id: 'team', label: 'Team Members' },
               { id: 'testimonials', label: 'Client Reviews' },
               { id: 'journal', label: 'Journal & Posts' },
-              { id: 'footer', label: 'Footer Marquee & Socials' },
-              { id: 'projects', label: 'Projects' },
-              { id: 'pricing', label: 'Pricing' },
-              { id: 'team', label: 'Team Members' },
-              { id: 'faqs', label: 'Technical FAQs' },
-              { id: 'brand', label: 'Global Brand & Hubs' },
+              { id: 'faqs', label: 'FAQs' },
+              { id: 'brand', label: 'Global Brand & Contact' },
+              { id: 'footer', label: 'Partners & Social Links' },
               { id: 'labels', label: 'Site Text & Labels' },
               { id: 'theme', label: 'Theme Colors' },
               { id: 'settings', label: 'Site Settings & SEO' },
               { id: 'navigation', label: 'Navigation Links' },
-              { id: 'policies', label: 'Compliance & Policies' },
+              { id: 'policies', label: 'Payment & Privacy Policy' },
               { id: 'raw', label: 'Raw JSON Editor' },
-            ].map(sec => (
-              <button
-                key={sec.id}
-                onClick={() => {
-                  setActiveTab('cms');
-                  setCmsSection(sec.id);
-                }}
-                style={{
-                  padding: '0.45rem 0.75rem',
-                  borderRadius: '0.5rem',
-                  fontSize: '0.82rem',
-                  fontWeight: activeTab === 'cms' && cmsSection === sec.id ? 700 : 500,
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  border: 'none',
-                  background: activeTab === 'cms' && cmsSection === sec.id ? 'rgba(65, 45, 21, 0.55)' : 'transparent',
-                  color: activeTab === 'cms' && cmsSection === sec.id ? 'var(--blue)' : 'var(--ink-soft)'
-                }}
-              >
-                {sec.label}
-              </button>
-            ))}
+            ].map(sec => {
+              const isSubActive = activeTab === 'cms' && cmsSection === sec.id;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('cms');
+                    setCmsSection(sec.id);
+                  }}
+                  style={{
+                    padding: '0.42rem 0.75rem',
+                    borderRadius: '0.5rem',
+                    fontSize: '0.82rem',
+                    fontWeight: isSubActive ? 700 : 500,
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                    border: 'none',
+                    background: isSubActive ? 'var(--admin-accent)' : 'transparent',
+                    color: isSubActive ? '#ffffff' : 'var(--ink-soft)'
+                  }}
+                >
+                  {sec.label}
+                </button>
+              );
+            })}
           </div>
 
           <button
+            type="button"
             onClick={() => setActiveTab('settings')}
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '0.75rem',
-              padding: '0.75rem 1rem',
+              gap: '0.7rem',
+              padding: '0.7rem 0.95rem',
               borderRadius: '0.75rem',
-              fontSize: '0.95rem',
+              fontSize: '0.92rem',
               fontWeight: 600,
               textAlign: 'left',
               cursor: 'pointer',
               border: 'none',
-              background: activeTab === 'settings' ? 'var(--blue)' : 'transparent',
-              color: activeTab === 'settings' ? '#fff' : 'var(--ink)'
+              background: activeTab === 'settings' ? 'var(--admin-accent)' : 'transparent',
+              color: activeTab === 'settings' ? '#ffffff' : 'var(--ink)'
             }}
           >
-            <Settings size={18} />
+            <Settings size={17} />
             <span>Database & System</span>
           </button>
         </aside>
 
         {/* Tab Content Area */}
-        <main style={{ padding: '2rem clamp(1.5rem, 4vw, 3.5rem)', overflowY: 'auto' }}>
+        <main style={{ padding: '2rem clamp(1.25rem, 3.5vw, 3rem)', overflowY: 'auto' }}>
           {alert && (
-            <div style={{
-              background: alert.type === 'error' ? 'rgba(255, 106, 61, 0.1)' : 'rgba(225, 220, 201, 0.08)',
-              border: `1.5px solid ${alert.type === 'error' ? 'var(--coral)' : 'var(--blue)'}`,
-              color: alert.type === 'error' ? 'var(--coral)' : 'var(--blue)',
-              padding: '0.85rem 1.25rem',
-              borderRadius: '1rem',
-              marginBottom: '1.5rem',
-              fontSize: '0.95rem',
-              fontWeight: 500
-            }}>
+            <div
+              role="status"
+              style={{
+                background: alert.type === 'error' ? '#fef2f2' : '#ecfdf5',
+                border: `1.5px solid ${alert.type === 'error' ? '#fecaca' : '#a7f3d0'}`,
+                color: alert.type === 'error' ? '#b91c1c' : '#065f46',
+                padding: '0.85rem 1.25rem',
+                borderRadius: '1rem',
+                marginBottom: '1.5rem',
+                fontSize: '0.92rem',
+                fontWeight: 600
+              }}
+            >
               {alert.text}
             </div>
           )}
@@ -444,70 +492,78 @@ export default function AdminPanel({ onBackToSite }) {
           {activeTab === 'overview' && (
             <div>
               <div style={{ marginBottom: '2rem' }}>
-                <h2 style={{ fontFamily: 'var(--display)', fontSize: '2.4rem', fontWeight: 700, margin: 0, letterSpacing: '-0.03em' }}>
-                  Overview & Intelligence
+                <h2 style={{ fontFamily: 'var(--display)', fontSize: '2.2rem', fontWeight: 700, margin: 0, letterSpacing: '-0.03em' }}>
+                  Overview & Studio Health
                 </h2>
-                <p style={{ color: 'var(--ink-soft)', margin: '0.4rem 0 0' }}>
-                  Live metrics, real-time client submissions, and studio health status.
+                <p style={{ color: 'var(--ink-soft)', margin: '0.35rem 0 0' }}>
+                  Real-time inquiries, bookings, subscribers, and published CMS items.
                 </p>
               </div>
 
-              {/* Metric Cards Grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.25rem', marginBottom: '2.5rem' }}>
-                <div style={{ background: 'var(--white)', border: '1.5px solid var(--line)', padding: '1.5rem', borderRadius: '1.25rem' }}>
-                  <span style={{ fontSize: '0.85rem', color: 'var(--ink-soft)', fontWeight: 600 }}>Total Inquiries</span>
-                  <div style={{ fontFamily: 'var(--display)', fontSize: '2.8rem', fontWeight: 800, marginTop: '0.2rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '1.15rem', marginBottom: '2.25rem' }}>
+                <div style={{ background: 'var(--white)', border: '1.5px solid var(--line)', padding: '1.4rem', borderRadius: '1.2rem' }}>
+                  <span style={{ fontSize: '0.84rem', color: 'var(--ink-soft)', fontWeight: 600 }}>Total Inquiries</span>
+                  <div style={{ fontFamily: 'var(--display)', fontSize: '2.6rem', fontWeight: 800, marginTop: '0.2rem' }}>
                     {inquiries.length || stats.inquiriesCount}
                   </div>
                 </div>
 
-                <div style={{ background: 'var(--white)', border: '1.5px solid var(--line)', padding: '1.5rem', borderRadius: '1.25rem' }}>
-                  <span style={{ fontSize: '0.85rem', color: 'var(--ink-soft)', fontWeight: 600 }}>Pending Review</span>
-                  <div style={{ fontFamily: 'var(--display)', fontSize: '2.8rem', fontWeight: 800, color: 'var(--coral)', marginTop: '0.2rem' }}>
-                    {inquiries.filter(i => i.status === 'new' || i.status === 'in_review').length || stats.pendingInquiries}
+                <div style={{ background: 'var(--white)', border: '1.5px solid var(--line)', padding: '1.4rem', borderRadius: '1.2rem' }}>
+                  <span style={{ fontSize: '0.84rem', color: 'var(--ink-soft)', fontWeight: 600 }}>Pending Inquiries</span>
+                  <div style={{ fontFamily: 'var(--display)', fontSize: '2.6rem', fontWeight: 800, color: '#b45309', marginTop: '0.2rem' }}>
+                    {inquiries.filter(i => i.status === 'new' || i.status === 'in_review').length}
                   </div>
                 </div>
 
-                <div style={{ background: 'var(--white)', border: '1.5px solid var(--line)', padding: '1.5rem', borderRadius: '1.25rem' }}>
-                  <span style={{ fontSize: '0.85rem', color: 'var(--ink-soft)', fontWeight: 600 }}>Subscribers</span>
-                  <div style={{ fontFamily: 'var(--display)', fontSize: '2.8rem', fontWeight: 800, color: 'var(--blue)', marginTop: '0.2rem' }}>
+                <div style={{ background: 'var(--white)', border: '1.5px solid var(--line)', padding: '1.4rem', borderRadius: '1.2rem' }}>
+                  <span style={{ fontSize: '0.84rem', color: 'var(--ink-soft)', fontWeight: 600 }}>Call Bookings</span>
+                  <div style={{ fontFamily: 'var(--display)', fontSize: '2.6rem', fontWeight: 800, color: 'var(--admin-accent)', marginTop: '0.2rem' }}>
+                    {bookings.length || stats.bookingsCount}
+                  </div>
+                </div>
+
+                <div style={{ background: 'var(--white)', border: '1.5px solid var(--line)', padding: '1.4rem', borderRadius: '1.2rem' }}>
+                  <span style={{ fontSize: '0.84rem', color: 'var(--ink-soft)', fontWeight: 600 }}>Subscribers</span>
+                  <div style={{ fontFamily: 'var(--display)', fontSize: '2.6rem', fontWeight: 800, color: '#065f46', marginTop: '0.2rem' }}>
                     {subscribers.length || stats.subscribersCount}
                   </div>
                 </div>
 
-                <div style={{ background: 'var(--white)', border: '1.5px solid var(--line)', padding: '1.5rem', borderRadius: '1.25rem' }}>
-                  <span style={{ fontSize: '0.85rem', color: 'var(--ink-soft)', fontWeight: 600 }}>Projects Shipped</span>
-                  <div style={{ fontFamily: 'var(--display)', fontSize: '2.8rem', fontWeight: 800, marginTop: '0.2rem' }}>
-                    240+
+                <div style={{ background: 'var(--white)', border: '1.5px solid var(--line)', padding: '1.4rem', borderRadius: '1.2rem' }}>
+                  <span style={{ fontSize: '0.84rem', color: 'var(--ink-soft)', fontWeight: 600 }}>CMS Portfolio Items</span>
+                  <div style={{ fontFamily: 'var(--display)', fontSize: '2.6rem', fontWeight: 800, marginTop: '0.2rem' }}>
+                    {liveProjectsCount}
                   </div>
                 </div>
               </div>
 
-              {/* Quick Jump & Recent Leads */}
               <div style={{ background: 'var(--white)', border: '1.5px solid var(--line)', borderRadius: '1.5rem', padding: '1.8rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.2rem' }}>
                   <h3 style={{ fontFamily: 'var(--display)', fontSize: '1.3rem', fontWeight: 700, margin: 0 }}>
                     Recent Client Inquiries
                   </h3>
                   <button
+                    type="button"
                     onClick={() => setActiveTab('inquiries')}
-                    style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--blue)', cursor: 'pointer' }}
+                    style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--admin-accent)', cursor: 'pointer' }}
                   >
                     View All →
                   </button>
                 </div>
 
                 {inquiries.length === 0 ? (
-                  <p style={{ color: 'var(--ink-soft)', margin: 0 }}>No inquiries submitted yet. Forms from Faq.jsx appear here.</p>
+                  <p style={{ color: 'var(--ink-soft)', margin: 0 }}>No inquiries submitted yet.</p>
                 ) : (
                   <div style={{ display: 'grid', gap: '0.75rem' }}>
-                    {inquiries.slice(0, 4).map(inq => (
-                      <div key={inq.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 1rem', background: 'var(--paper)', borderRadius: '0.75rem' }}>
+                    {inquiries.slice(0, 5).map(inq => (
+                      <div key={inq.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', padding: '0.8rem 1rem', background: 'var(--paper)', borderRadius: '0.75rem' }}>
                         <div>
                           <strong>{inq.name}</strong> <span style={{ color: 'var(--ink-soft)', fontSize: '0.85rem' }}>({inq.email})</span>
-                          <p style={{ margin: '0.2rem 0 0', fontSize: '0.85rem', color: 'var(--ink-soft)' }}>{inq.message?.slice(0, 80)}...</p>
+                          <p style={{ margin: '0.2rem 0 0', fontSize: '0.85rem', color: 'var(--ink-soft)' }}>
+                            {inq.message?.length > 100 ? `${inq.message.slice(0, 100)}...` : inq.message}
+                          </p>
                         </div>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 600, padding: '0.2rem 0.6rem', borderRadius: '999px', background: inq.status === 'new' ? 'rgba(255,106,61,0.15)' : 'rgba(51,38,255,0.1)', color: inq.status === 'new' ? 'var(--coral)' : 'var(--blue)' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.25rem 0.65rem', borderRadius: '999px', background: inq.status === 'new' ? '#fef3c7' : '#e5e7eb', color: inq.status === 'new' ? '#92400e' : '#111827' }}>
                           {inq.status || 'new'}
                         </span>
                       </div>
@@ -521,40 +577,38 @@ export default function AdminPanel({ onBackToSite }) {
           {/* TAB 2: INQUIRIES */}
           {activeTab === 'inquiries' && (
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
                 <div>
-                  <h2 style={{ fontFamily: 'var(--display)', fontSize: '2.4rem', fontWeight: 700, margin: 0, letterSpacing: '-0.03em' }}>
+                  <h2 style={{ fontFamily: 'var(--display)', fontSize: '2.2rem', fontWeight: 700, margin: 0, letterSpacing: '-0.03em' }}>
                     Client Inquiries
                   </h2>
-                  <p style={{ color: 'var(--ink-soft)', margin: '0.4rem 0 0' }}>
-                    Project inquiries received via the Faq.jsx contact form.
+                  <p style={{ color: 'var(--ink-soft)', margin: '0.35rem 0 0' }}>
+                    Project inquiries submitted via the website contact form.
                   </p>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                  <button
-                    onClick={loadBackendData}
-                    disabled={loadingData}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.4rem',
-                      padding: '0.5rem 1rem',
-                      borderRadius: '999px',
-                      border: '1.5px solid var(--line)',
-                      background: 'var(--white)',
-                      cursor: 'pointer',
-                      fontSize: '0.85rem',
-                      fontWeight: 600
-                    }}
-                  >
-                    <RefreshCw size={14} className={loadingData ? 'spin' : ''} />
-                    <span>Refresh</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={loadBackendData}
+                  disabled={loadingData}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    padding: '0.5rem 1rem',
+                    borderRadius: '999px',
+                    border: '1.5px solid var(--line)',
+                    background: 'var(--white)',
+                    cursor: 'pointer',
+                    fontSize: '0.85rem',
+                    fontWeight: 600
+                  }}
+                >
+                  <RefreshCw size={14} />
+                  <span>{loadingData ? 'Refreshing...' : 'Refresh'}</span>
+                </button>
               </div>
 
-              {/* Search bar */}
               <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', background: 'var(--white)', border: '1.5px solid var(--line)', borderRadius: '0.75rem', padding: '0.6rem 1rem' }}>
                 <Search size={16} color="var(--ink-soft)" style={{ marginRight: '0.6rem' }} />
                 <input
@@ -562,7 +616,7 @@ export default function AdminPanel({ onBackToSite }) {
                   placeholder="Filter by client name, email, or message..."
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontSize: '0.95rem' }}
+                  style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontSize: '0.95rem', color: 'var(--ink)' }}
                 />
               </div>
 
@@ -584,15 +638,18 @@ export default function AdminPanel({ onBackToSite }) {
                         gap: '0.75rem'
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.6rem' }}>
                         <div>
-                          <strong style={{ fontSize: '1.1rem' }}>{inq.name}</strong>
-                          <span style={{ color: 'var(--blue)', marginLeft: '0.6rem', fontSize: '0.9rem' }}>{inq.email}</span>
+                          <strong style={{ fontSize: '1.08rem' }}>{inq.name}</strong>
+                          <a href={`mailto:${inq.email}`} style={{ color: 'var(--admin-accent)', marginLeft: '0.6rem', fontSize: '0.9rem', fontWeight: 600 }}>
+                            {inq.email}
+                          </a>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                          {['new', 'in_review', 'contacted'].map(st => (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                          {['new', 'in_review', 'contacted', 'archived'].map(st => (
                             <button
                               key={st}
+                              type="button"
                               onClick={() => handleUpdateInquiryStatus(inq.id, st)}
                               style={{
                                 padding: '0.25rem 0.65rem',
@@ -601,22 +658,39 @@ export default function AdminPanel({ onBackToSite }) {
                                 fontWeight: 600,
                                 cursor: 'pointer',
                                 border: 'none',
-                                background: inq.status === st ? 'var(--blue)' : 'var(--paper)',
+                                background: inq.status === st ? 'var(--admin-accent)' : 'var(--paper)',
                                 color: inq.status === st ? '#fff' : 'var(--ink)'
                               }}
                             >
                               {st}
                             </button>
                           ))}
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteInquiry(inq.id)}
+                            aria-label="Delete inquiry"
+                            style={{
+                              padding: '0.3rem 0.55rem',
+                              borderRadius: '999px',
+                              background: '#fef2f2',
+                              color: '#b91c1c',
+                              cursor: 'pointer',
+                              border: '1px solid #fecaca',
+                              display: 'inline-flex',
+                              alignItems: 'center'
+                            }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
                         </div>
                       </div>
 
-                      <p style={{ background: 'var(--paper)', padding: '1rem', borderRadius: '0.75rem', margin: 0, fontSize: '0.95rem', lineHeight: 1.5 }}>
+                      <p style={{ background: 'var(--paper)', padding: '1rem', borderRadius: '0.75rem', margin: 0, fontSize: '0.95rem', lineHeight: 1.55 }}>
                         {inq.message}
                       </p>
 
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--ink-soft)' }}>
-                        <span>Service: {inq.service || 'Avista Consultation'}</span>
+                        <span>Service: {inq.service || 'Project Consultation'}</span>
                         <span>{inq.createdAt ? new Date(inq.createdAt).toLocaleString() : 'Recent'}</span>
                       </div>
                     </div>
@@ -626,16 +700,142 @@ export default function AdminPanel({ onBackToSite }) {
             </div>
           )}
 
-          {/* TAB 3: SUBSCRIBERS */}
+          {/* TAB 3: BOOKINGS */}
+          {activeTab === 'bookings' && (
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
+                <div>
+                  <h2 style={{ fontFamily: 'var(--display)', fontSize: '2.2rem', fontWeight: 700, margin: 0, letterSpacing: '-0.03em' }}>
+                    Discovery Call Bookings
+                  </h2>
+                  <p style={{ color: 'var(--ink-soft)', margin: '0.35rem 0 0' }}>
+                    Scheduled strategy and discovery call requests.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={loadBackendData}
+                  disabled={loadingData}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    padding: '0.5rem 1rem',
+                    borderRadius: '999px',
+                    border: '1.5px solid var(--line)',
+                    background: 'var(--white)',
+                    cursor: 'pointer',
+                    fontSize: '0.85rem',
+                    fontWeight: 600
+                  }}
+                >
+                  <RefreshCw size={14} />
+                  <span>Refresh</span>
+                </button>
+              </div>
+
+              <div style={{ display: 'grid', gap: '1rem' }}>
+                {bookings.length === 0 ? (
+                  <div style={{ background: 'var(--white)', padding: '3rem', textAlign: 'center', borderRadius: '1.25rem', border: '1.5px solid var(--line)' }}>
+                    <p style={{ color: 'var(--ink-soft)', margin: 0 }}>No booking requests recorded yet.</p>
+                  </div>
+                ) : (
+                  bookings.map(b => (
+                    <div key={b.id} style={{ background: 'var(--white)', border: '1.5px solid var(--line)', borderRadius: '1.25rem', padding: '1.5rem', display: 'grid', gap: '0.65rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.6rem' }}>
+                        <div>
+                          <strong style={{ fontSize: '1.08rem' }}>{b.name}</strong>
+                          <a href={`mailto:${b.email}`} style={{ color: 'var(--admin-accent)', marginLeft: '0.6rem', fontSize: '0.9rem', fontWeight: 600 }}>
+                            {b.email}
+                          </a>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                          {['pending', 'confirmed', 'rescheduled', 'completed'].map(st => (
+                            <button
+                              key={st}
+                              type="button"
+                              onClick={() => handleUpdateBookingStatus(b.id, st)}
+                              style={{
+                                padding: '0.25rem 0.65rem',
+                                borderRadius: '999px',
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                                border: 'none',
+                                background: b.status === st ? 'var(--admin-accent)' : 'var(--paper)',
+                                color: b.status === st ? '#fff' : 'var(--ink)'
+                              }}
+                            >
+                              {st}
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteBooking(b.id)}
+                            aria-label="Delete booking"
+                            style={{
+                              padding: '0.3rem 0.55rem',
+                              borderRadius: '999px',
+                              background: '#fef2f2',
+                              color: '#b91c1c',
+                              cursor: 'pointer',
+                              border: '1px solid #fecaca',
+                              display: 'inline-flex',
+                              alignItems: 'center'
+                            }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                      {b.notes && (
+                        <p style={{ background: 'var(--paper)', padding: '0.9rem', borderRadius: '0.75rem', margin: 0, fontSize: '0.92rem' }}>
+                          {b.notes}
+                        </p>
+                      )}
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--ink-soft)' }}>
+                        <span>Service: {b.service} {b.preferredDate ? `• Preferred: ${b.preferredDate}` : ''}</span>
+                        <span>{b.createdAt ? new Date(b.createdAt).toLocaleString() : 'Recent'}</span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: SUBSCRIBERS */}
           {activeTab === 'subscribers' && (
             <div>
-              <div style={{ marginBottom: '2rem' }}>
-                <h2 style={{ fontFamily: 'var(--display)', fontSize: '2.4rem', fontWeight: 700, margin: 0, letterSpacing: '-0.03em' }}>
-                  Newsletter Subscribers
-                </h2>
-                <p style={{ color: 'var(--ink-soft)', margin: '0.4rem 0 0' }}>
-                  Audience members subscribed through the Footer newsletter form.
-                </p>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
+                <div>
+                  <h2 style={{ fontFamily: 'var(--display)', fontSize: '2.2rem', fontWeight: 700, margin: 0, letterSpacing: '-0.03em' }}>
+                    Newsletter Subscribers
+                  </h2>
+                  <p style={{ color: 'var(--ink-soft)', margin: '0.35rem 0 0' }}>
+                    Audience members subscribed through the Footer newsletter form (persisted in PostgreSQL).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={loadBackendData}
+                  disabled={loadingData}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    padding: '0.5rem 1rem',
+                    borderRadius: '999px',
+                    border: '1.5px solid var(--line)',
+                    background: 'var(--white)',
+                    cursor: 'pointer',
+                    fontSize: '0.85rem',
+                    fontWeight: 600
+                  }}
+                >
+                  <RefreshCw size={14} />
+                  <span>Refresh</span>
+                </button>
               </div>
 
               <div style={{ background: 'var(--white)', border: '1.5px solid var(--line)', borderRadius: '1.25rem', overflow: 'hidden' }}>
@@ -650,20 +850,45 @@ export default function AdminPanel({ onBackToSite }) {
                         <th style={{ padding: '0.9rem 1.25rem' }}>Email</th>
                         <th style={{ padding: '0.9rem 1.25rem' }}>Date Subscribed</th>
                         <th style={{ padding: '0.9rem 1.25rem' }}>Status</th>
+                        <th style={{ padding: '0.9rem 1.25rem', textAlign: 'right' }}>Action</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {subscribers.map((sub, idx) => (
-                        <tr key={idx} style={{ borderBottom: '1px solid var(--line)' }}>
-                          <td style={{ padding: '0.9rem 1.25rem', fontWeight: 600 }}>{sub.email || sub}</td>
-                          <td style={{ padding: '0.9rem 1.25rem', color: 'var(--ink-soft)' }}>{sub.createdAt ? new Date(sub.createdAt).toLocaleDateString() : 'Active'}</td>
-                          <td style={{ padding: '0.9rem 1.25rem' }}>
-                            <span style={{ background: 'rgba(51,38,255,0.08)', color: 'var(--blue)', padding: '0.2rem 0.6rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 600 }}>
-                              Subscribed
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
+                      {subscribers.map((sub, idx) => {
+                        const rawDate = sub.subscribedAt || sub.createdAt;
+                        return (
+                          <tr key={sub.id || idx} style={{ borderBottom: '1px solid var(--line)' }}>
+                            <td style={{ padding: '0.9rem 1.25rem', fontWeight: 600 }}>{sub.email || sub}</td>
+                            <td style={{ padding: '0.9rem 1.25rem', color: 'var(--ink-soft)' }}>
+                              {rawDate ? new Date(rawDate).toLocaleString() : 'Active'}
+                            </td>
+                            <td style={{ padding: '0.9rem 1.25rem' }}>
+                              <span style={{ background: '#ecfdf5', color: '#065f46', padding: '0.2rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
+                                Subscribed
+                              </span>
+                            </td>
+                            <td style={{ padding: '0.9rem 1.25rem', textAlign: 'right' }}>
+                              {sub.id && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteSubscriber(sub.id)}
+                                  aria-label={`Remove ${sub.email}`}
+                                  style={{
+                                    padding: '0.3rem 0.55rem',
+                                    borderRadius: '999px',
+                                    background: '#fef2f2',
+                                    color: '#b91c1c',
+                                    border: '1px solid #fecaca',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 )}
@@ -671,7 +896,7 @@ export default function AdminPanel({ onBackToSite }) {
             </div>
           )}
 
-          {/* TAB 4: CMS STUDIO */}
+          {/* TAB 5: CMS STUDIO */}
           {activeTab === 'cms' && (
             <CmsMasterEditor
               cmsData={cmsData}
@@ -684,36 +909,34 @@ export default function AdminPanel({ onBackToSite }) {
             />
           )}
 
-          {/* TAB 5: SYSTEM */}
+          {/* TAB 6: SYSTEM */}
           {activeTab === 'settings' && (
             <div>
               <div style={{ marginBottom: '2rem' }}>
-                <h2 style={{ fontFamily: 'var(--display)', fontSize: '2.4rem', fontWeight: 700, margin: 0, letterSpacing: '-0.03em' }}>
+                <h2 style={{ fontFamily: 'var(--display)', fontSize: '2.2rem', fontWeight: 700, margin: 0, letterSpacing: '-0.03em' }}>
                   System Architecture & Database
                 </h2>
-                <p style={{ color: 'var(--ink-soft)', margin: '0.4rem 0 0' }}>
+                <p style={{ color: 'var(--ink-soft)', margin: '0.35rem 0 0' }}>
                   Infrastructure, storage engine, and production environment metrics.
                 </p>
               </div>
 
-              <div style={{ display: 'grid', gap: '1.5rem' }}>
-                <div style={{ background: 'var(--white)', border: '1.5px solid var(--line)', borderRadius: '1.25rem', padding: '1.8rem' }}>
-                  <h3 style={{ fontFamily: 'var(--display)', fontSize: '1.2rem', fontWeight: 700, marginBottom: '1rem' }}>
-                    aaPanel VPS Deployment Health
-                  </h3>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-                    <div style={{ background: 'var(--paper)', padding: '1rem', borderRadius: '0.75rem' }}>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>Production Domain</span>
-                      <p style={{ margin: '0.2rem 0 0', fontWeight: 700 }}>codexplus.site</p>
-                    </div>
-                    <div style={{ background: 'var(--paper)', padding: '1rem', borderRadius: '0.75rem' }}>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>Storage Engine</span>
-                      <p style={{ margin: '0.2rem 0 0', fontWeight: 700 }}>PostgreSQL + db.json fallback</p>
-                    </div>
-                    <div style={{ background: 'var(--paper)', padding: '1rem', borderRadius: '0.75rem' }}>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>API Prefix</span>
-                      <p style={{ margin: '0.2rem 0 0', fontWeight: 700 }}>/api (Proxied)</p>
-                    </div>
+              <div style={{ background: 'var(--white)', border: '1.5px solid var(--line)', borderRadius: '1.25rem', padding: '1.8rem' }}>
+                <h3 style={{ fontFamily: 'var(--display)', fontSize: '1.2rem', fontWeight: 700, marginBottom: '1rem' }}>
+                  Production Deployment Health
+                </h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+                  <div style={{ background: 'var(--paper)', padding: '1rem', borderRadius: '0.75rem' }}>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>Production Domain</span>
+                    <p style={{ margin: '0.2rem 0 0', fontWeight: 700 }}>codexplus.site</p>
+                  </div>
+                  <div style={{ background: 'var(--paper)', padding: '1rem', borderRadius: '0.75rem' }}>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>Storage Engine</span>
+                    <p style={{ margin: '0.2rem 0 0', fontWeight: 700 }}>PostgreSQL + Media Uploads Engine</p>
+                  </div>
+                  <div style={{ background: 'var(--paper)', padding: '1rem', borderRadius: '0.75rem' }}>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>API Prefix</span>
+                    <p style={{ margin: '0.2rem 0 0', fontWeight: 700 }}>/api (Authenticated Admin & Live CMS)</p>
                   </div>
                 </div>
               </div>

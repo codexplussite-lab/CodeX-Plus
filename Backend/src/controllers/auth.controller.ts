@@ -61,9 +61,16 @@ const isLockedOut = (ip: string): boolean => {
 };
 
 const recordFailure = (ip: string): void => {
+  const now = Date.now();
+  if (failedLogins.size > 1000) {
+    for (const [k, v] of failedLogins.entries()) {
+      if (now - v.firstAt > LOGIN_WINDOW_MS) failedLogins.delete(k);
+    }
+    if (failedLogins.size > 2000) failedLogins.clear();
+  }
   const entry = failedLogins.get(ip);
-  if (!entry || Date.now() - entry.firstAt > LOGIN_WINDOW_MS) {
-    failedLogins.set(ip, { count: 1, firstAt: Date.now() });
+  if (!entry || now - entry.firstAt > LOGIN_WINDOW_MS) {
+    failedLogins.set(ip, { count: 1, firstAt: now });
   } else {
     entry.count += 1;
   }

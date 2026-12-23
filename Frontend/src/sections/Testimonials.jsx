@@ -16,24 +16,27 @@ export default function Testimonials() {
   const { content } = useCms();
   const L = useLabels();
   const rawTestimonials = content?.testimonials || defaulttestimonials;
-  const testimonials = Array.isArray(rawTestimonials) && rawTestimonials.length > 0
+  const testimonials = (Array.isArray(rawTestimonials)
     ? rawTestimonials
-    : Array.isArray(rawTestimonials?.items) && rawTestimonials.items.length > 0
+    : Array.isArray(rawTestimonials?.items)
       ? rawTestimonials.items
-      : defaulttestimonials;
+      : []
+  ).filter(item => item && item.quote);
 
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1);
   const [imgErrors, setImgErrors] = useState({});
-
-  const safeIdx = testimonials.length > 0 ? i % testimonials.length : 0;
-  const t = testimonials[safeIdx] || defaulttestimonials[0];
 
   useEffect(() => {
     if (i >= testimonials.length && testimonials.length > 0) {
       setI(0);
     }
   }, [testimonials.length, i]);
+
+  if (testimonials.length === 0) return null;
+
+  const safeIdx = i % testimonials.length;
+  const t = testimonials[safeIdx];
 
   const step = d => {
     setDir(d);
@@ -81,6 +84,8 @@ export default function Testimonials() {
                   <img
                     src={resolvedAvatar}
                     alt={t.name || 'Reviewer'}
+                    loading="lazy"
+                    decoding="async"
                     className="testimonials__avatar"
                     onError={() => setImgErrors(prev => ({ ...prev, [`${safeIdx}-${resolvedAvatar}`]: true }))}
                     style={{
@@ -114,10 +119,10 @@ export default function Testimonials() {
             <motion.figure
               key={safeIdx}
               custom={dir}
-              initial={{ opacity: 0, x: dir * 40, filter: 'blur(8px)' }}
-              animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, x: dir * -40, filter: 'blur(8px)' }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0, x: dir * 32 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: dir * -32 }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
               drag="x"
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.2}
@@ -126,15 +131,17 @@ export default function Testimonials() {
               <blockquote>{t?.quote}</blockquote>
               <figcaption>
                 <strong>{t?.name}</strong>
-                <span>{roleSubtitle}</span>
+                {roleSubtitle && <span>{roleSubtitle}</span>}
               </figcaption>
             </motion.figure>
           </AnimatePresence>
-          <div className="testimonials__nav">
-            <button className="round" onClick={() => step(-1)} aria-label="Previous testimonial">←</button>
-            <span>{safeIdx + 1} / {testimonials.length}</span>
-            <button className="round" onClick={() => step(1)} aria-label="Next testimonial">→</button>
-          </div>
+          {testimonials.length > 1 && (
+            <div className="testimonials__nav">
+              <button type="button" className="round" onClick={() => step(-1)} aria-label="Previous testimonial">←</button>
+              <span>{safeIdx + 1} / {testimonials.length}</span>
+              <button type="button" className="round" onClick={() => step(1)} aria-label="Next testimonial">→</button>
+            </div>
+          )}
         </div>
       </div>
     </section>

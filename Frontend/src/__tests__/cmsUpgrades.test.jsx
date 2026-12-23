@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import Journal from '../sections/Journal.jsx';
@@ -41,14 +41,27 @@ describe('CMS Upgrades & Journal Modal', () => {
     ]);
   });
 
-  it('opens luxury Journal pop-up modal when clicking an article card', () => {
+  it('opens luxury Journal pop-up modal when clicking an article card', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        success: true,
+        data: {
+          posts: [
+            { id: 'p1', title: 'SEO & GEO Architecture', category: 'SEO', date: 'Dec 2026', body: 'Article 1 body.' },
+            { id: 'p2', title: 'Multi-Agent AI Systems', category: 'AI', date: 'Dec 2026', body: 'Article 2 body.' },
+          ],
+        },
+      }),
+    });
+
     render(
       <CmsProvider>
         <Journal />
       </CmsProvider>
     );
 
-    const articleLinks = screen.getAllByRole('link', { name: /Read article:/i });
+    const articleLinks = await screen.findAllByRole('link', { name: /Read article:/i });
     expect(articleLinks.length).toBeGreaterThan(0);
 
     fireEvent.click(articleLinks[0]);

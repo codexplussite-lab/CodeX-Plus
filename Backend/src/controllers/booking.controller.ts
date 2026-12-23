@@ -7,13 +7,21 @@ export const bookingSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').max(100),
   email: z.string().email('Please enter a valid email address'),
   service: z.string().min(2, 'Please select a service'),
-  preferredDate: z.string().optional(),
+  preferredDate: z.string().max(100).optional(),
   notes: z.string().max(1000).optional(),
+  honeypot: z.string().optional(),
 });
 
 export const handleBookingSubmit = async (req: Request, res: Response): Promise<void> => {
-  const { name, email, service, preferredDate, notes } = req.body;
-  const ipAddress = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '';
+  const { name, email, service, preferredDate, notes, honeypot } = req.body;
+  if (honeypot && typeof honeypot === 'string' && honeypot.trim().length > 0) {
+    res.status(200).json({
+      success: true,
+      message: 'Discovery strategy call request received.',
+    });
+    return;
+  }
+  const ipAddress = String(req.ip || req.socket.remoteAddress || '').slice(0, 96);
 
   const booking = await storage.addBooking({
     name,

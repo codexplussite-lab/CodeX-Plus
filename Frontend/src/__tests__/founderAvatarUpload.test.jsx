@@ -140,13 +140,26 @@ describe('Founder Portrait Avatar Upload & Circular Preview', () => {
     expect(normalizedCleared.about.founder.avatar).toBe('');
 
     // Live About section falls back to initials cleanly on broken avatar URL
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        success: true,
+        data: {
+          about: {
+            founder: { name: 'Syed Jawwad', role: 'Founder', avatar: '/api/uploads/broken-founder.webp' },
+          },
+        },
+      }),
+    });
+
     render(
       <CmsProvider>
         <About />
       </CmsProvider>
     );
-    const liveAvatar = screen.getByAltText('Alexander Reid');
+    const liveAvatar = await screen.findByAltText('Syed Jawwad');
     fireEvent.error(liveAvatar);
-    expect(screen.getByLabelText('Alexander Reid initials')).toHaveTextContent('AR');
+    expect(screen.getByLabelText('Syed Jawwad initials')).toHaveTextContent('SJ');
   });
 });

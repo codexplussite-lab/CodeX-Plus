@@ -15,7 +15,7 @@ export const getPgPool = (): Pool => {
           database: config.db.name,
           user: config.db.user,
           password: config.db.password,
-          ssl: config.db.ssl ? { rejectUnauthorized: false } : false,
+          ssl: config.db.ssl ? { rejectUnauthorized: config.db.sslRejectUnauthorized } : false,
         };
 
     pool = new Pool({
@@ -269,6 +269,20 @@ export const pgAddSubscription = async (
   `;
   const result = await p.query(query, [id, normalized, now]);
   return { subscription: result.rows[0], isNew: true };
+};
+
+export const pgGetSubscriptions = async (): Promise<NewsletterSubscription[]> => {
+  const p = getPgPool();
+  const result = await p.query(
+    'SELECT id, email, subscribed_at AS "subscribedAt" FROM subscriptions ORDER BY subscribed_at DESC;'
+  );
+  return result.rows;
+};
+
+export const pgDeleteSubscription = async (id: string): Promise<boolean> => {
+  const p = getPgPool();
+  const result = await p.query('DELETE FROM subscriptions WHERE id = $1;', [id]);
+  return (result.rowCount ?? 0) > 0;
 };
 
 // --- Media Uploads ---

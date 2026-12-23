@@ -3,49 +3,50 @@ import CodexLogo from './CodexLogo.jsx'
 import usePageReady from './usePageReady.js'
 import './preloader.css'
 
-const EXIT_MS = 1100
+const EXIT_MS = 450
 
-/**
- * <Preloader onDone={() => ...} />
- * Website khulne se pehle chalta hai, phir apne aap hat jata hai.
- */
-export default function Preloader({ minDuration = 3400, onDone }) {
+export default function Preloader({ minDuration = 850, onDone }) {
+  const prefersReduced =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const effectiveMin = prefersReduced ? 120 : minDuration
+  const effectiveExit = prefersReduced ? 80 : EXIT_MS
   const [phase, setPhase] = useState('draw') // draw -> exit -> done
   const [pct, setPct] = useState(0)
-  const ready = usePageReady(minDuration)
+  const ready = usePageReady(effectiveMin, 2400)
 
-  // scroll lock
+  // scroll lock while active (restores cleanly on unmount)
   useEffect(() => {
+    if (phase === 'done') return undefined
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       document.body.style.overflow = prev
     }
-  }, [])
+  }, [phase])
 
   // smooth eased progress counter
   useEffect(() => {
     let raf
     const t0 = performance.now()
     const tick = (t) => {
-      const p = Math.min(1, (t - t0) / minDuration)
+      const p = Math.min(1, (t - t0) / Math.max(1, effectiveMin))
       setPct(Math.round((1 - Math.pow(1 - p, 3)) * 100))
       if (p < 1) raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [minDuration])
+  }, [effectiveMin])
 
   useEffect(() => {
     if (!ready) return
     setPhase('exit')
     const t = setTimeout(() => {
       setPhase('done')
-      document.body.style.overflow = ''
       onDone?.()
-    }, EXIT_MS)
+    }, effectiveExit)
     return () => clearTimeout(t)
-  }, [ready, onDone])
+  }, [ready, effectiveExit, onDone])
 
   if (phase === 'done') return null
 

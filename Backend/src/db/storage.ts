@@ -14,9 +14,12 @@ import {
   pgGetCmsContent,
   pgUpdateCmsContent,
   pgAddSubscription,
+  pgGetSubscriptions,
+  pgDeleteSubscription,
   pgSaveMediaUpload,
   pgGetMediaUpload,
 } from './postgres';
+import crypto from 'crypto';
 
 interface DatabaseSchema {
   inquiries: ContactInquiry[];
@@ -28,77 +31,12 @@ interface DatabaseSchema {
 const DB_DIR = path.resolve(__dirname, '../../data');
 const DB_FILE = path.join(DB_DIR, 'db.json');
 
-const INITIAL_SEED_INQUIRIES: ContactInquiry[] = [
-  {
-    id: 'inq_demo_1',
-    name: 'Julian Mercer',
-    email: 'julian@northstarcloud.io',
-    company: 'Northstar Cloud',
-    service: 'Full-Stack Platform',
-    budget: '$50k – $100k',
-    message: 'Seeking end-to-end dark-luxury platform re-architecture with distributed multi-agent LLM pipelines.',
-    status: 'new',
-    createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
-    ipAddress: '198.51.100.24',
-  },
-  {
-    id: 'inq_demo_2',
-    name: 'Elena Rostova',
-    email: 'elena@owl-systems.com',
-    company: 'OWL Systems',
-    service: 'AI & Autonomous Systems',
-    budget: '$100k+',
-    message: 'Need high-throughput agent workflows for automated regulatory reporting and custom model inference.',
-    status: 'in_review',
-    createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
-    ipAddress: '203.0.113.19',
-  },
-  {
-    id: 'inq_demo_3',
-    name: 'Marcus Vance',
-    email: 'marcus@morhemetech.com',
-    company: 'Morheme Tech',
-    service: 'Motion & 3D WebGL',
-    budget: '$25k – $50k',
-    message: 'Looking to commission interactive 3D WebGL hero scene and spatial product viewer for our series A launch.',
-    status: 'contacted',
-    createdAt: new Date(Date.now() - 3600000 * 48).toISOString(),
-    ipAddress: '192.0.2.88',
-  },
-];
-
-const INITIAL_SEED_BOOKINGS: BookingRequest[] = [
-  {
-    id: 'book_demo_1',
-    name: 'David Chen',
-    email: 'david@luminalabs.ai',
-    service: 'Full-Stack Platform',
-    preferredDate: '2026-11-24',
-    notes: 'Discussing enterprise cloud architecture sprint.',
-    status: 'confirmed',
-    createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-    ipAddress: '198.51.100.12',
-  },
-  {
-    id: 'book_demo_2',
-    name: 'Nadia Karim',
-    email: 'nadia@zainabbees.org',
-    service: 'Dark Luxury UI/UX',
-    preferredDate: '2026-11-26',
-    notes: 'Brand guidelines & typography token overhaul.',
-    status: 'pending',
-    createdAt: new Date(Date.now() - 3600000 * 18).toISOString(),
-    ipAddress: '203.0.113.44',
-  },
-];
-
 class StorageEngine {
   private data: DatabaseSchema;
 
   constructor() {
     this.ensureDatabase();
     this.data = this.readFromDisk();
-    this.seedIfEmpty();
   }
 
   private ensureDatabase(): void {
@@ -107,37 +45,32 @@ class StorageEngine {
     }
     if (!fs.existsSync(DB_FILE)) {
       const defaultState: DatabaseSchema = {
-        inquiries: INITIAL_SEED_INQUIRIES,
-        bookings: INITIAL_SEED_BOOKINGS,
+        inquiries: [],
+        bookings: [],
         subscriptions: [],
       };
       fs.writeFileSync(DB_FILE, JSON.stringify(defaultState, null, 2), 'utf-8');
     }
   }
 
-  private seedIfEmpty(): void {
-    let changed = false;
-    if (this.data.inquiries.length === 0) {
-      this.data.inquiries = INITIAL_SEED_INQUIRIES;
-      changed = true;
-    }
-    if (this.data.bookings.length === 0) {
-      this.data.bookings = INITIAL_SEED_BOOKINGS;
-      changed = true;
-    }
-    if (changed) {
-      this.flushToDisk();
-    }
-  }
-
   private readFromDisk(): DatabaseSchema {
     try {
       const raw = fs.readFileSync(DB_FILE, 'utf-8');
-      return JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      return {
+        inquiries: Array.isArray(parsed.inquiries)
+          ? parsed.inquiries.filter((i: ContactInquiry) => !String(i.id || '').startsWith('inq_demo_'))
+          : [],
+        bookings: Array.isArray(parsed.bookings)
+          ? parsed.bookings.filter((b: BookingRequest) => !String(b.id || '').startsWith('book_demo_'))
+          : [],
+        subscriptions: Array.isArray(parsed.subscriptions) ? parsed.subscriptions : [],
+        cmsContent: parsed.cmsContent && typeof parsed.cmsContent === 'object' ? parsed.cmsContent : undefined,
+      };
     } catch {
       return {
-        inquiries: INITIAL_SEED_INQUIRIES,
-        bookings: INITIAL_SEED_BOOKINGS,
+        inquiries: [],
+        bookings: [],
         subscriptions: [],
       };
     }
@@ -294,26 +227,102 @@ class StorageEngine {
   }
 
   // --- CMS Content ---
+  private cmsExtractedOnce = false;
+
+  private async extractInlineBase64Images(node: unknown, uploadsDir: string): Promise<{ value: unknown; changed: boolean }> {
+    if (typeof node === 'string' && node.length > 2048 && node.startsWith('data:image/')) {
+      const match = node.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]+)$/);
+      if (match) {
+        const mimeMap: Record<string, { ext: string; mime: string }> = {
+          'image/png': { ext: '.png', mime: 'image/png' },
+          'image/jpeg': { ext: '.jpg', mime: 'image/jpeg' },
+          'image/jpg': { ext: '.jpg', mime: 'image/jpeg' },
+          'image/webp': { ext: '.webp', mime: 'image/webp' },
+          'image/gif': { ext: '.gif', mime: 'image/gif' },
+          'image/svg+xml': { ext: '.svg', mime: 'image/svg+xml' },
+          'image/x-icon': { ext: '.ico', mime: 'image/x-icon' },
+        };
+        const info = mimeMap[match[1].toLowerCase()];
+        if (info) {
+          const buffer = Buffer.from(match[2].replace(/\s+/g, ''), 'base64');
+          if (buffer.length > 0 && buffer.length <= 12 * 1024 * 1024) {
+            const hash = crypto.createHash('sha1').update(buffer).digest('hex').slice(0, 14);
+            const filename = `cms-${hash}${info.ext}`;
+            await this.saveMedia(filename, info.mime, buffer, uploadsDir);
+            return { value: `/api/uploads/${filename}`, changed: true };
+          }
+        }
+      }
+    }
+
+    if (Array.isArray(node)) {
+      let anyChanged = false;
+      const out = [];
+      for (const item of node) {
+        const res = await this.extractInlineBase64Images(item, uploadsDir);
+        if (res.changed) anyChanged = true;
+        out.push(res.value);
+      }
+      return { value: anyChanged ? out : node, changed: anyChanged };
+    }
+
+    if (node && typeof node === 'object') {
+      let anyChanged = false;
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+        const res = await this.extractInlineBase64Images(v, uploadsDir);
+        if (res.changed) anyChanged = true;
+        out[k] = res.value;
+      }
+      return { value: anyChanged ? out : node, changed: anyChanged };
+    }
+
+    return { value: node, changed: false };
+  }
+
   public async getCmsContent(): Promise<Record<string, unknown> | null> {
+    let content: Record<string, unknown> | null = null;
     if (isPostgresConnected()) {
       try {
-        return await pgGetCmsContent();
+        content = await pgGetCmsContent();
       } catch (err) {
         console.error('[PostgreSQL Error: getCmsContent] falling back to disk:', err);
       }
     }
-    return this.data.cmsContent || null;
+    if (!content) {
+      content = this.data.cmsContent || null;
+    }
+
+    if (content && !this.cmsExtractedOnce) {
+      this.cmsExtractedOnce = true;
+      try {
+        const uploadsDir = path.resolve(__dirname, '../../uploads');
+        const extracted = await this.extractInlineBase64Images(content, uploadsDir);
+        if (extracted.changed && extracted.value && typeof extracted.value === 'object') {
+          content = await this.updateCmsContent(extracted.value as Record<string, unknown>);
+          console.log('[CMS] Extracted inline base64 media into /api/uploads/* files for fast page loads.');
+        }
+      } catch (err) {
+        console.warn('[CMS] Base64 extraction skipped:', err);
+      }
+    }
+
+    return content;
   }
 
   public async updateCmsContent(content: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const uploadsDir = path.resolve(__dirname, '../../uploads');
+    const extracted = await this.extractInlineBase64Images(content, uploadsDir);
+    const cleanContent = (extracted.value as Record<string, unknown>) || content;
+
     if (isPostgresConnected()) {
       try {
-        return await pgUpdateCmsContent(content);
+        return await pgUpdateCmsContent(cleanContent);
       } catch (err) {
         console.error('[PostgreSQL Error: updateCmsContent] falling back to disk:', err);
       }
     }
-    this.data.cmsContent = content;
+    this.data.cmsContent = cleanContent;
     this.flushToDisk();
     return this.data.cmsContent;
   }
@@ -346,10 +355,24 @@ class StorageEngine {
   }
 
   public async getSubscriptions(): Promise<NewsletterSubscription[]> {
+    if (isPostgresConnected()) {
+      try {
+        return await pgGetSubscriptions();
+      } catch (err) {
+        console.error('[PostgreSQL Error: getSubscriptions] falling back to disk:', err);
+      }
+    }
     return this.data.subscriptions || [];
   }
 
   public async deleteSubscription(id: string): Promise<boolean> {
+    if (isPostgresConnected()) {
+      try {
+        return await pgDeleteSubscription(id);
+      } catch (err) {
+        console.error('[PostgreSQL Error: deleteSubscription] falling back to disk:', err);
+      }
+    }
     const idx = this.data.subscriptions.findIndex((s) => s.id === id);
     if (idx !== -1) {
       this.data.subscriptions.splice(idx, 1);

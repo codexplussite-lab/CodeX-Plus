@@ -8,7 +8,7 @@ describe('Health & Status API', () => {
   it('GET / should return 200 with API status active', async () => {
     const res = await request(app).get('/');
     expect(res.status).toBe(200);
-    expect(res.body.name).toBe('CODEXX PLUS API');
+    expect(res.body.name).toBe('CODEXplus API');
     expect(res.body.status).toBe('active');
   });
 

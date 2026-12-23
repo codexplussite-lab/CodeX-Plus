@@ -53,16 +53,17 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           SSH_OPTS="-i $HOME/.ssh/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
 
-          # Write ADMIN_PASSWORD (GitHub secret) into Backend/.env on the VPS.
-          # Sent over stdin so it never appears in a command line or log.
+          # Write ADMIN_PASSWORD (GitHub secret) into Backend/.env on the VPS safely via base64.
           if [ -n "$ADMIN_PASSWORD" ]; then
-            printf '%s\n' "$ADMIN_PASSWORD" | ssh $SSH_OPTS "${CLEAN_USER}@${CLEAN_HOST}" '
+            printf '%s' "$ADMIN_PASSWORD" | base64 | tr -d '\r\n' | ssh $SSH_OPTS "${CLEAN_USER}@${CLEAN_HOST}" '
               set -e
               f=/www/wwwroot/codexplus.site/Backend/.env
-              IFS= read -r p
+              b64=$(cat)
+              p=$(printf "%s" "$b64" | base64 -d)
               touch "$f"
               grep -v "^ADMIN_PASSWORD=" "$f" > "$f.tmp" || true
-              printf "ADMIN_PASSWORD='"'"'%s'"'"'\n" "$p" >> "$f.tmp"
+              escaped=$(printf "%s" "$p" | sed "s/\"/\\\\\"/g")
+              printf "ADMIN_PASSWORD=\"%s\"\n" "$escaped" >> "$f.tmp"
               cat "$f.tmp" > "$f" && rm -f "$f.tmp"
               chmod 600 "$f"
               echo "ADMIN_PASSWORD updated in Backend/.env"

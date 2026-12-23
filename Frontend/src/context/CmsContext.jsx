@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import * as defaultData from '../data/content.js';
-import { apiUrl, adminHeaders } from '../config/api';
+import { apiUrl, adminHeaders, resolveMediaUrl } from '../config/api';
 
 export function parseStatMetric(stat, fallbackStat = {}) {
   if (!stat || typeof stat !== 'object') {
@@ -69,8 +69,8 @@ export function parseStatMetric(stat, fallbackStat = {}) {
 }
 
 export function normalizeHeroPills(pills, fallbackSearches) {
-  if (Array.isArray(pills) && pills.length > 0) {
-    return pills
+  if (Array.isArray(pills)) {
+    const cleaned = pills
       .map(p => {
         if (typeof p === 'string') {
           const trimmed = p.trim();
@@ -85,6 +85,7 @@ export function normalizeHeroPills(pills, fallbackSearches) {
         return null;
       })
       .filter(Boolean);
+    if (cleaned.length > 0 || pills.length === 0) return cleaned;
   }
   if (Array.isArray(fallbackSearches) && fallbackSearches.length > 0) {
     return normalizeHeroPills(fallbackSearches, []);
@@ -112,7 +113,29 @@ export const DEFAULT_CMS_DATA = {
   privacyPolicy: defaultData.privacyPolicy,
   labels: defaultData.labels,
   theme: defaultData.theme,
+  settings: defaultData.settings,
 };
+
+function inferIconMime(href = '') {
+  const lower = String(href).toLowerCase();
+  if (lower.startsWith('data:image/webp') || lower.endsWith('.webp')) return 'image/webp';
+  if (lower.startsWith('data:image/png') || lower.endsWith('.png')) return 'image/png';
+  if (lower.startsWith('data:image/jpeg') || lower.startsWith('data:image/jpg') || lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.startsWith('data:image/x-icon') || lower.endsWith('.ico')) return 'image/x-icon';
+  if (lower.startsWith('data:image/svg+xml') || lower.endsWith('.svg')) return 'image/svg+xml';
+  return '';
+}
+
+function setMetaContent(selector, attrName, attrValue, content) {
+  if (!content || typeof document === 'undefined') return;
+  let el = document.querySelector(selector);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attrName, attrValue);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
 
 export function normalizeCmsPayload(raw, base = DEFAULT_CMS_DATA) {
   if (!raw || typeof raw !== 'object') return base;
@@ -145,7 +168,7 @@ export function normalizeCmsPayload(raw, base = DEFAULT_CMS_DATA) {
       next.about = {
         ...base.about,
         ...val,
-        statement: val.statement || val.quote || base.about.statement,
+        statement: val.statement ?? val.quote ?? base.about.statement,
         founderImage: founderObj.avatar,
         founderName: founderObj.name,
         founderRole: founderObj.role,
@@ -160,6 +183,7 @@ export function normalizeCmsPayload(raw, base = DEFAULT_CMS_DATA) {
         siteName: val.siteName || val.name || base.brand.siteName || base.brand.name,
         email: val.primaryEmail || val.email || base.brand.email,
         primaryEmail: val.primaryEmail || val.email || base.brand.primaryEmail || base.brand.email,
+        address: val.address || val.karachiAddress || val.sfAddress || base.brand.address,
         socials: Array.isArray(val.socials) ? val.socials : base.brand.socials,
       };
     } else if (key === 'hero' && typeof val === 'object') {
@@ -177,6 +201,22 @@ export function normalizeCmsPayload(raw, base = DEFAULT_CMS_DATA) {
         Object.entries(val).filter(([, v]) => typeof v === 'string' && v.trim() !== '')
       );
       next[key] = { ...DEFAULT_CMS_DATA[key], ...(base[key] || {}), ...cleaned };
+    } else if (key === 'settings' && typeof val === 'object' && !Array.isArray(val)) {
+      next.settings = { ...DEFAULT_CMS_DATA.settings, ...(base.settings || {}), ...val };
+    } else if (key === 'pricing' && typeof val === 'object' && !Array.isArray(val)) {
+      next.pricing = {
+        ...DEFAULT_CMS_DATA.pricing,
+        ...(base.pricing || {}),
+        ...val,
+        tiers: Array.isArray(val.tiers) ? val.tiers : (base.pricing?.tiers || []),
+      };
+    } else if ((key === 'paymentPolicy' || key === 'privacyPolicy') && typeof val === 'object' && !Array.isArray(val)) {
+      next[key] = {
+        ...DEFAULT_CMS_DATA[key],
+        ...(base[key] || {}),
+        ...val,
+        sections: Array.isArray(val.sections) ? val.sections : (base[key]?.sections || []),
+      };
     } else if (key === 'primaryMarquee' && typeof val === 'object') {
       next.primaryMarquee = {
         ...base.primaryMarquee,
@@ -195,8 +235,8 @@ export function normalizeCmsPayload(raw, base = DEFAULT_CMS_DATA) {
     next.services = next.services.map((srv, idx) => ({
       ...srv,
       num: srv.num || String(idx + 1).padStart(2, '0'),
-      body: srv.body || srv.desc || '',
-      desc: srv.desc || srv.body || '',
+      body: srv.body || srv.desc || srv.description || '',
+      desc: srv.desc || srv.body || srv.description || '',
       tags: Array.isArray(srv.tags) ? srv.tags : [],
     }));
   }
@@ -206,6 +246,7 @@ export function normalizeCmsPayload(raw, base = DEFAULT_CMS_DATA) {
 
 const CmsContext = createContext({
   content: DEFAULT_CMS_DATA,
+  cmsReady: false,
   loading: false,
   error: null,
   updateContent: async () => ({ success: true }),
@@ -214,7 +255,8 @@ const CmsContext = createContext({
 
 export function CmsProvider({ children }) {
   const [content, setContent] = useState(() => normalizeCmsPayload(DEFAULT_CMS_DATA, DEFAULT_CMS_DATA));
-  const [loading, setLoading] = useState(false);
+  const [cmsReady, setCmsReady] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const fetchCmsContent = async () => {
@@ -224,13 +266,14 @@ export function CmsProvider({ children }) {
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.data && Object.keys(json.data).length > 0) {
-          setContent(prev => normalizeCmsPayload(json.data, prev));
+          setContent(normalizeCmsPayload(json.data, DEFAULT_CMS_DATA));
         }
       }
     } catch (err) {
       setError(err?.message || 'Error fetching CMS data');
     } finally {
       setLoading(false);
+      setCmsReady(true);
     }
   };
 
@@ -238,30 +281,72 @@ export function CmsProvider({ children }) {
     fetchCmsContent();
   }, []);
 
-  // Apply the CMS brand palette to the CSS variables used across the site
+  // Apply CMS brand palette & primary accent color to CSS variables across the site
   useEffect(() => {
-    const t = content?.theme;
-    if (!t || typeof document === 'undefined') return;
+    if (typeof document === 'undefined') return;
     const root = document.documentElement;
     const isHex = v => typeof v === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(v.trim());
-    if (isHex(t.black)) root.style.setProperty('--c-black', t.black.trim());
-    if (isHex(t.dark)) root.style.setProperty('--c-dark', t.dark.trim());
-    if (isHex(t.bronze)) root.style.setProperty('--c-bronze', t.bronze.trim());
-    if (isHex(t.cream)) root.style.setProperty('--c-cream', t.cream.trim());
-  }, [content?.theme]);
+    const t = content?.theme;
+    if (t) {
+      if (isHex(t.black)) root.style.setProperty('--c-black', t.black.trim());
+      if (isHex(t.dark)) root.style.setProperty('--c-dark', t.dark.trim());
+      if (isHex(t.bronze)) root.style.setProperty('--c-bronze', t.bronze.trim());
+      if (isHex(t.cream)) root.style.setProperty('--c-cream', t.cream.trim());
+    }
+    const accent = content?.settings?.accentColor;
+    if (isHex(accent)) {
+      root.style.setProperty('--blue-soft', accent.trim());
+    }
+  }, [content?.theme, content?.settings?.accentColor]);
 
+  // Apply CMS SEO settings: title, metaDescription, OpenGraph/Twitter tags, favicon (with accurate MIME), and Google Analytics
   useEffect(() => {
     const s = content?.settings;
-    if (!s) return;
-    if (s.siteTitle) document.title = s.siteTitle;
-    if (s.favicon) {
+    if (!s || typeof document === 'undefined') return;
+
+    if (s.siteTitle && String(s.siteTitle).trim()) {
+      const cleanTitle = String(s.siteTitle).trim();
+      document.title = cleanTitle;
+      setMetaContent('meta[property="og:title"]', 'property', 'og:title', cleanTitle);
+      setMetaContent('meta[name="twitter:title"]', 'name', 'twitter:title', cleanTitle);
+    }
+
+    if (s.metaDescription && String(s.metaDescription).trim()) {
+      const cleanDesc = String(s.metaDescription).trim();
+      setMetaContent('meta[name="description"]', 'name', 'description', cleanDesc);
+      setMetaContent('meta[property="og:description"]', 'property', 'og:description', cleanDesc);
+      setMetaContent('meta[name="twitter:description"]', 'name', 'twitter:description', cleanDesc);
+    }
+
+    if (s.favicon && String(s.favicon).trim()) {
+      const resolvedFavicon = resolveMediaUrl(s.favicon);
       let link = document.querySelector("link[rel~='icon']");
       if (!link) {
         link = document.createElement('link');
         link.rel = 'icon';
         document.head.appendChild(link);
       }
-      link.href = s.favicon;
+      link.href = resolvedFavicon;
+      const mime = inferIconMime(resolvedFavicon);
+      if (mime) link.type = mime;
+      else link.removeAttribute('type');
+    }
+
+    const gaId = typeof s.analyticsId === 'string' ? s.analyticsId.trim() : '';
+    if (/^(G|GT|UA|AW)-[A-Z0-9-]+$/i.test(gaId) && !document.getElementById('cx-ga-script')) {
+      const script = document.createElement('script');
+      script.id = 'cx-ga-script';
+      script.async = true;
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`;
+      document.head.appendChild(script);
+
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        window.dataLayer.push(arguments);
+      }
+      window.gtag = window.gtag || gtag;
+      window.gtag('js', new Date());
+      window.gtag('config', gaId);
     }
   }, [content?.settings]);
 
@@ -285,7 +370,7 @@ export function CmsProvider({ children }) {
         };
       }
       if (json.data) {
-        setContent(prev => normalizeCmsPayload(json.data, prev));
+        setContent(normalizeCmsPayload(json.data, DEFAULT_CMS_DATA));
       }
       return json;
     } catch (err) {
@@ -298,6 +383,7 @@ export function CmsProvider({ children }) {
     <CmsContext.Provider
       value={{
         content,
+        cmsReady,
         loading,
         error,
         updateContent,
@@ -314,6 +400,7 @@ export function useCms() {
   if (!ctx) {
     return {
       content: DEFAULT_CMS_DATA,
+      cmsReady: true,
       loading: false,
       error: null,
       updateContent: async () => ({ success: true }),

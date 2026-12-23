@@ -26,7 +26,21 @@ export const createApp = (): Application => {
   // Security headers (crossOriginResourcePolicy: 'cross-origin' so /api/uploads images render across ports/origins)
   app.use(
     helmet({
-      contentSecurityPolicy: false,
+      contentSecurityPolicy: {
+        useDefaults: true,
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'", "'unsafe-inline'", 'https://www.googletagmanager.com', 'https://www.google-analytics.com'],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+          imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+          connectSrc: ["'self'", 'https://codexplus.site', 'https://www.google-analytics.com', 'https://region1.google-analytics.com'],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+          frameAncestors: ["'none'"],
+          upgradeInsecureRequests: null,
+        },
+      },
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
@@ -48,9 +62,23 @@ export const createApp = (): Application => {
     })
   );
 
-  // Request parsing
-  app.use(express.json({ limit: '25mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+  // Request parsing (15mb strictly for /api/upload & /api/cms; 256kb for public endpoints)
+  app.use('/api/upload', express.json({ limit: '16mb' }));
+  app.use('/api/uploads', express.json({ limit: '16mb' }));
+  app.use('/api/cms', express.json({ limit: '16mb' }));
+  app.use(express.json({ limit: '256kb' }));
+  app.use(express.urlencoded({ extended: true, limit: '256kb' }));
+
+  // Canonical www -> non-www 301 redirect in production
+  if (config.nodeEnv === 'production') {
+    app.use((req, res, next) => {
+      const host = String(req.headers.host || '').toLowerCase();
+      if (host.startsWith('www.codexplus.site')) {
+        return res.redirect(301, `https://codexplus.site${req.originalUrl}`);
+      }
+      return next();
+    });
+  }
 
   // HTTP Request logger
   if (config.nodeEnv !== 'test') {
@@ -69,7 +97,7 @@ export const createApp = (): Application => {
     }
 
     res.json({
-      name: 'CODEXX PLUS API',
+      name: 'CODEXplus API',
       status: 'active',
       docs: '/api/health',
       domain: 'codexplus.site',
@@ -104,11 +132,14 @@ export const createApp = (): Application => {
     const frontendDistPath = path.resolve(__dirname, '../../Frontend/dist');
     if (fs.existsSync(frontendDistPath)) {
       app.use(express.static(frontendDistPath));
+      const validSpaRoutes = new Set(['/', '/admin']);
       app.get('*', (req, res, next) => {
         if (req.path.startsWith('/api')) {
           return next();
         }
-        res.sendFile(path.join(frontendDistPath, 'index.html'));
+        const normalizedPath = req.path.replace(/\/+$/, '') || '/';
+        const status = validSpaRoutes.has(normalizedPath) ? 200 : 404;
+        res.status(status).sendFile(path.join(frontendDistPath, 'index.html'));
       });
     }
   }

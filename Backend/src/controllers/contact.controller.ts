@@ -26,7 +26,7 @@ export const handleContactSubmit = async (req: Request, res: Response): Promise<
     return;
   }
 
-  const ipAddress = (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '';
+  const ipAddress = String(req.ip || req.socket.remoteAddress || '').slice(0, 96);
 
   const inquiry = await storage.addInquiry({
     name,

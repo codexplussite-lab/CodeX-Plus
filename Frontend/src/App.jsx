@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -11,14 +11,17 @@ import About from './sections/About.jsx';
 import Statement from './sections/Statement.jsx';
 import Services from './sections/Services.jsx';
 import Projects from './sections/Projects.jsx';
+import PricingSection from './sections/PricingSection.jsx';
 import Faq from './sections/Faq.jsx';
 import Team from './sections/Team.jsx';
 import Testimonials from './sections/Testimonials.jsx';
 import Journal from './sections/Journal.jsx';
 import Footer from './sections/Footer.jsx';
-import AdminPanel from './admin/AdminPanel.jsx';
 import MaintenancePage from './components/MaintenancePage.jsx';
+import NotFoundPage from './components/NotFoundPage.jsx';
 import { CmsProvider, useCms } from './context/CmsContext.jsx';
+
+const AdminPanel = lazy(() => import('./admin/AdminPanel.jsx'));
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -28,22 +31,20 @@ function MainSite() {
   const isMaintenance = Boolean(content?.settings?.maintenanceMode);
   const isDevMode = typeof window !== 'undefined' && window.localStorage.getItem('codexplus_dev_mode') === 'true';
 
-  // Safety timeout: ensure page ready & scrolling unlocked within 2.5s regardless of animations
   useEffect(() => {
     const safetyTimer = setTimeout(() => {
       setReady(true);
       window.__lenis?.start();
-    }, 2500);
+    }, 1500);
     return () => clearTimeout(safetyTimer);
   }, []);
 
-  // Smooth scrolling (Lenis) wired into GSAP ScrollTrigger. Disabled for reduced-motion users.
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
     window.__lenis = lenis;
     if (!ready) {
-      lenis.stop(); // locked until the loader finishes
+      lenis.stop();
     }
     lenis.on('scroll', ScrollTrigger.update);
     const tick = time => lenis.raf(time * 1000);
@@ -59,6 +60,7 @@ function MainSite() {
   useEffect(() => {
     if (ready) {
       window.__lenis?.start();
+      ScrollTrigger.refresh();
     }
   }, [ready]);
 
@@ -104,27 +106,28 @@ function MainSite() {
         <Statement />
         <Services />
         <Projects />
+        <PricingSection />
         <Faq />
         <Team />
         <Testimonials />
         <Journal />
       </main>
       <Footer />
-      <Noise fixed opacity={0.05} className="grain" />
+      <Noise fixed fps={0} opacity={0.045} className="grain" />
       <CursorLabel />
     </>
   );
 }
 
 export default function App() {
-  const [route, setRoute] = useState(() => {
-    if (typeof window === 'undefined') return '/';
-    return window.location.pathname + window.location.hash;
+  const [loc, setLoc] = useState(() => {
+    if (typeof window === 'undefined') return { pathname: '/', hash: '' };
+    return { pathname: window.location.pathname, hash: window.location.hash };
   });
 
   useEffect(() => {
     const onLocationChange = () => {
-      setRoute(window.location.pathname + window.location.hash);
+      setLoc({ pathname: window.location.pathname, hash: window.location.hash });
     };
     window.addEventListener('popstate', onLocationChange);
     window.addEventListener('hashchange', onLocationChange);
@@ -136,18 +139,31 @@ export default function App() {
 
   const navigateTo = (path) => {
     window.history.pushState({}, '', path);
-    setRoute(path);
+    setLoc({ pathname: window.location.pathname, hash: window.location.hash });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const isAdminRoute = route.includes('/admin') || route.includes('#admin');
+  const cleanPath = (loc.pathname || '/').replace(/\/+$/, '') || '/';
+  const cleanHash = (loc.hash || '').toLowerCase();
+  const isAdminRoute = cleanPath === '/admin' || (cleanPath === '/' && (cleanHash === '#admin' || cleanHash.startsWith('#admin/')));
+  const isHomeRoute = cleanPath === '/';
 
   return (
     <CmsProvider>
       {isAdminRoute ? (
-        <AdminPanel onBackToSite={() => navigateTo('/')} />
-      ) : (
+        <Suspense
+          fallback={
+            <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#f3f4f6', color: '#111827' }}>
+              Loading Admin Portal...
+            </div>
+          }
+        >
+          <AdminPanel onBackToSite={() => navigateTo('/')} />
+        </Suspense>
+      ) : isHomeRoute ? (
         <MainSite />
+      ) : (
+        <NotFoundPage onGoHome={() => navigateTo('/')} />
       )}
     </CmsProvider>
   );

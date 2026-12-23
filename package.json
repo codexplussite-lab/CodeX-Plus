@@ -2,11 +2,10 @@
   "name": "codexplus-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "CODEX PLUS Full-Stack Platform Monorepo",
+  "description": "CODEXplus Full-Stack Platform Monorepo",
   "type": "module",
   "scripts": {
     "dev": "npm --prefix Frontend run dev",
-    "dev:all": "concurrently \"npm --prefix Backend run dev\" \"npm --prefix Frontend run dev\"",
     "dev:backend": "npm --prefix Backend run dev",
     "dev:frontend": "npm --prefix Frontend run dev",
     "backend": "npm --prefix Backend run dev",
@@ -19,9 +18,5 @@
     "test:frontend": "npm --prefix Frontend test",
     "test:backend": "npm --prefix Backend test",
     "install:all": "npm --prefix Backend install && npm --prefix Frontend install"
-  },
-  "dependencies": {
-    "cors": "^2.8.5",
-    "express": "^4.21.2"
   }
 }

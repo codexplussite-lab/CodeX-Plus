@@ -1,20 +1,22 @@
 import { Router, Request, Response } from 'express';
 import { storage } from '../db/storage';
+import { requireAdmin } from '../security/adminAuth';
 
 const router = Router();
 
-router.get('/', async (_req: Request, res: Response) => {
+router.get('/', requireAdmin, async (_req: Request, res: Response) => {
   try {
-    const rawInquiries = storage.getInquiries();
-    const inquiries = rawInquiries instanceof Promise ? await rawInquiries : rawInquiries;
+    const [inquiries, bookings, subscriptions, cms] = await Promise.all([
+      storage.getInquiries(),
+      storage.getBookings(),
+      storage.getSubscriptions(),
+      storage.getCmsContent(),
+    ]);
 
-    const rawBookings = storage.getBookings();
-    const bookings = rawBookings instanceof Promise ? await rawBookings : rawBookings;
-
-    const rawSubs = typeof (storage as any).getSubscriptions === 'function'
-      ? (storage as any).getSubscriptions()
-      : ((storage as any).data?.subscriptions || []);
-    const subscriptions = rawSubs instanceof Promise ? await rawSubs : rawSubs;
+    const cmsObj = cms && typeof cms === 'object' ? (cms as Record<string, unknown>) : {};
+    const servicesArr = Array.isArray(cmsObj.services) ? cmsObj.services : [];
+    const projectsArr = Array.isArray(cmsObj.projects) ? cmsObj.projects : [];
+    const teamArr = Array.isArray(cmsObj.team) ? cmsObj.team : [];
 
     res.status(200).json({
       success: true,
@@ -28,15 +30,12 @@ router.get('/', async (_req: Request, res: Response) => {
           ? bookings.filter((b) => b.status === 'pending').length
           : 0,
         subscribersCount: Array.isArray(subscriptions) ? subscriptions.length : 0,
-        servicesCount: 4,
-        projectsCount: 240,
-        yearsInBusiness: 12,
-        industryAwards: 38,
-        clientRating: 4.9,
-        teamCount: 9,
+        servicesCount: servicesArr.length,
+        projectsCount: projectsArr.length,
+        teamCount: teamArr.length,
       },
     });
-  } catch (error) {
+  } catch {
     res.status(500).json({
       success: false,
       message: 'Failed to retrieve platform statistics',

@@ -4,6 +4,7 @@ import SplitText from '../components/bits/SplitText.jsx';
 import VariableProximity from '../components/bits/VariableProximity.jsx';
 import CircularText from '../components/bits/CircularText.jsx';
 import Magnet from '../components/bits/Magnet.jsx';
+import { smoothScrollToHash } from '../components/Header.jsx';
 import { brand as defaultbrand, hero as defaulthero, searches as defaultsearches } from '../data/content.js';
 import { normalizeHeroPills, useCms } from '../context/CmsContext.jsx';
 
@@ -15,7 +16,6 @@ export default function Hero({ ready }) {
   const section = useRef(null);
   const orb = useRef(null);
 
-  // Soft cursor parallax on the orbs.
   useEffect(() => {
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
     const moveX = gsap.quickTo(orb.current, 'x', { duration: 1.2, ease: 'power3' });
@@ -31,7 +31,7 @@ export default function Hero({ ready }) {
   const wordmarkLabel = (hero.wordmark && String(hero.wordmark).trim()) || brand.name || brand.wordmark || 'CODEXplus';
   const locationTagline =
     (hero.locationTagline && hero.locationTagline.trim()) ||
-    `${brand.name || defaultbrand.name} • ${brand.city || defaultbrand.city}`;
+    [brand.name || defaultbrand.name, brand.city].filter(Boolean).join(' • ');
 
   const splitHeadline = [hero.titleLine1, hero.titleHighlight, hero.titleLine2]
     .filter(Boolean)
@@ -41,7 +41,8 @@ export default function Hero({ ready }) {
     (hero.headline && hero.headline.trim()) ||
     splitHeadline ||
     hero.title ||
-    defaulthero.headline;
+    brand.tagline ||
+    `${brand.name || 'CODEXplus'} — Software House & Digital Engineering`;
 
   const heroSubtitle = (hero.subtitle || hero.description || '').trim();
   const searchLabel = (hero.searchLabel && hero.searchLabel.trim()) || 'People also search for';
@@ -51,52 +52,67 @@ export default function Hero({ ready }) {
   const availabilityCircularText = rawAvailabilityText.endsWith('•') || rawAvailabilityText.endsWith('• ')
     ? `${rawAvailabilityText.trim()} `
     : `${rawAvailabilityText} • `;
-  const availabilityHref = (hero.availabilityHref && hero.availabilityHref.trim()) || '#contact';
+  const rawAvailHref = (hero.availabilityHref && hero.availabilityHref.trim()) || '#contact-form';
+  const availabilityHref = rawAvailHref === '#contact' ? '#contact-form' : rawAvailHref;
 
   return (
     <section className="hero" id="top" ref={section}>
       <div className="hero__grid">
         <div className="hero__copy">
-          <p className="hero__tag">{locationTagline}</p>
+          {locationTagline && <p className="hero__tag">{locationTagline}</p>}
           <div className="hero__headline">
-            {ready && (
+            {ready ? (
               <SplitText
                 key={heroHeadline}
-                tag="h2"
+                tag="h1"
                 text={heroHeadline}
                 splitType="words"
                 effect="blur"
-                delay={70}
-                duration={1}
+                delay={55}
+                duration={0.85}
                 textAlign="left"
                 trigger="view"
                 rootMargin="0px"
                 className="hero__h2"
               />
+            ) : (
+              <h1 className="hero__h2">{heroHeadline}</h1>
             )}
           </div>
           {heroSubtitle && (
-            <p className="hero__subtitle" style={{ marginTop: '1rem', color: 'var(--ink-soft)', maxWidth: '38rem', fontSize: '1.05rem', lineHeight: 1.55 }}>
+            <p className="hero__subtitle" style={{ marginTop: '1rem', color: 'var(--ink-soft)', maxWidth: '38rem', fontSize: '1.05rem', lineHeight: 1.58 }}>
               {heroSubtitle}
             </p>
           )}
-          <div className="hero__search">
-            <span>{searchLabel}</span>
-            <ul>
-              {pills.map((pill, idx) => (
-                <li key={`${pill.label}-${idx}`}>
-                  <a href={pill.href || '#services'}>{pill.label}</a>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {pills.length > 0 && (
+            <div className="hero__search">
+              <span>{searchLabel}</span>
+              <ul>
+                {pills.map((pill, idx) => (
+                  <li key={`${pill.label}-${idx}`}>
+                    <a
+                      href={pill.href || '#services'}
+                      onClick={e => smoothScrollToHash(e, pill.href || '#services')}
+                    >
+                      {pill.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
 
-        <div className="hero__orb" ref={orb} aria-hidden="true">
-          <span className="orb orb--a" />
-          <span className="orb orb--b" />
+        <div className="hero__orb" ref={orb}>
+          <span className="orb orb--a" aria-hidden="true" />
+          <span className="orb orb--b" aria-hidden="true" />
           <Magnet padding={80} magnetStrength={4} wrapperClassName="hero__badge">
-            <a href={availabilityHref} tabIndex={-1} data-cursor="Talk">
+            <a
+              href={availabilityHref}
+              onClick={e => smoothScrollToHash(e, availabilityHref)}
+              aria-label={rawAvailabilityText.replace(/•/g, '').trim() || 'Start a project'}
+              data-cursor="Talk"
+            >
               <CircularText
                 text={availabilityCircularText}
                 size={168}
@@ -106,15 +122,19 @@ export default function Hero({ ready }) {
                 spinDuration={22}
                 onHover="slowDown"
               >
-                <span className="hero__arrow">↘</span>
+                <span className="hero__arrow" aria-hidden="true">↘</span>
               </CircularText>
             </a>
           </Magnet>
         </div>
       </div>
 
-      <h1 className="hero__wordmark" style={{ '--wm-chars': Math.max(4, String(wordmarkLabel).length) }}>
-        {ready && (
+      <div
+        className="hero__wordmark"
+        aria-hidden="true"
+        style={{ '--wm-chars': Math.max(4, String(wordmarkLabel).length) }}
+      >
+        {ready ? (
           <VariableProximity
             label={wordmarkLabel}
             containerRef={section}
@@ -124,8 +144,10 @@ export default function Hero({ ready }) {
             toFontVariationSettings="'wght' 800, 'wdth' 100"
             className="hero__wordmark-text"
           />
+        ) : (
+          <span className="hero__wordmark-text">{wordmarkLabel}</span>
         )}
-      </h1>
+      </div>
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Lock, Mail, ArrowRight, ShieldCheck, ArrowLeft, Activity, CheckCircle2 } from 'lucide-react';
-import { setAdminToken } from '../config/api';
+import { Lock, Mail, ArrowRight, ArrowLeft, Activity } from 'lucide-react';
+import { apiUrl, setAdminToken } from '../config/api';
 
 export default function AdminLogin({ onLogin, onBackToSite }) {
   const [email, setEmail] = useState('');
@@ -16,9 +16,8 @@ export default function AdminLogin({ onLogin, onBackToSite }) {
     const cleanUser = email.trim().toLowerCase();
     const cleanPass = password.trim();
 
-    // Only the backend can grant access: there is no client-side fallback login.
     try {
-      const res = await fetch('/api/auth/login', {
+      const res = await fetch(apiUrl('/api/auth/login'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: cleanUser, email: cleanUser, password: cleanPass }),
@@ -28,7 +27,7 @@ export default function AdminLogin({ onLogin, onBackToSite }) {
 
       if (res.ok && data?.success && data.token) {
         setAdminToken(data.token);
-        onLogin(data.user || { name: 'CODEX+ Administrator', role: 'Administrator', email: cleanUser });
+        onLogin(data.user || { name: 'CODEXplus Administrator', role: 'Administrator', email: cleanUser });
         return;
       }
 
@@ -45,12 +44,12 @@ export default function AdminLogin({ onLogin, onBackToSite }) {
 
   return (
     <div style={{
-      '--paper': '#edeef1',
-      '--paper-2': '#e1e3e9',
-      '--white': '#fafafb',
-      '--ink': '#15171c',
-      '--ink-soft': '#4a4f5c',
-      '--line': 'rgba(21, 23, 28, 0.14)',
+      '--paper': '#f3f4f6',
+      '--paper-2': '#e5e7eb',
+      '--white': '#ffffff',
+      '--ink': '#111827',
+      '--ink-soft': '#4b5563',
+      '--line': 'rgba(17, 24, 39, 0.14)',
       minHeight: '100vh',
       background: 'var(--paper)',
       color: 'var(--ink)',
@@ -68,10 +67,11 @@ export default function AdminLogin({ onLogin, onBackToSite }) {
         border: '1.5px solid var(--line)',
         borderRadius: '1.75rem',
         padding: '2.5rem',
-        boxShadow: '0 20px 40px -15px rgba(21, 23, 28, 0.08)'
+        boxShadow: '0 20px 40px -15px rgba(17, 24, 39, 0.1)'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2rem' }}>
           <button
+            type="button"
             onClick={onBackToSite}
             style={{
               display: 'inline-flex',
@@ -92,13 +92,13 @@ export default function AdminLogin({ onLogin, onBackToSite }) {
             gap: '0.4rem',
             padding: '0.25rem 0.75rem',
             borderRadius: '999px',
-            background: 'rgba(51, 38, 255, 0.08)',
-            color: 'var(--blue)',
+            background: 'rgba(65, 45, 21, 0.1)',
+            color: '#412D15',
             fontSize: '0.75rem',
-            fontWeight: 600
+            fontWeight: 700
           }}>
             <Activity size={12} />
-            <span>Codex Studio Portal</span>
+            <span>CODEXplus Admin Portal</span>
           </div>
         </div>
 
@@ -107,7 +107,7 @@ export default function AdminLogin({ onLogin, onBackToSite }) {
             <span style={{
               width: '1.2rem',
               height: '1.2rem',
-              background: 'var(--blue)',
+              background: '#412D15',
               borderRadius: '50% 50% 50% 0',
               transform: 'rotate(-45deg)'
             }} />
@@ -122,20 +122,24 @@ export default function AdminLogin({ onLogin, onBackToSite }) {
             </h1>
           </div>
           <p style={{ color: 'var(--ink-soft)', fontSize: '0.95rem', margin: 0 }}>
-            Sign in to manage client inquiries, newsletter subscriptions, and live studio CMS.
+            Sign in to manage client inquiries, bookings, newsletter subscribers, and live website CMS.
           </p>
         </div>
 
         {error && (
-          <div style={{
-            background: 'rgba(255, 106, 61, 0.1)',
-            border: '1px solid var(--coral)',
-            color: 'var(--coral)',
-            padding: '0.75rem 1rem',
-            borderRadius: '0.75rem',
-            fontSize: '0.85rem',
-            marginBottom: '1.5rem'
-          }}>
+          <div
+            role="alert"
+            style={{
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              color: '#b91c1c',
+              padding: '0.75rem 1rem',
+              borderRadius: '0.75rem',
+              fontSize: '0.88rem',
+              fontWeight: 600,
+              marginBottom: '1.5rem'
+            }}
+          >
             {error}
           </div>
         )}
@@ -199,8 +203,8 @@ export default function AdminLogin({ onLogin, onBackToSite }) {
               gap: '0.5rem',
               padding: '0.85rem 1.4rem',
               borderRadius: '999px',
-              background: 'var(--blue)',
-              color: '#fff',
+              background: '#412D15',
+              color: '#ffffff',
               fontWeight: 600,
               fontSize: '1rem',
               border: 'none',
