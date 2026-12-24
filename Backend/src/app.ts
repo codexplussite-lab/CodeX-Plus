@@ -15,6 +15,7 @@ import authRoutes from './routes/auth.routes';
 import statsRoutes from './routes/stats.routes';
 import newsletterRoutes from './routes/newsletter.routes';
 import uploadRoutes, { UPLOADS_DIR } from './routes/upload.routes';
+import projectPreviewRoutes from './routes/projectPreview.routes';
 import { storage } from './db/storage';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
 import { handleDynamicSitemap, handleDynamicLlmsTxt, renderDynamicSeoHtml } from './seo/seoRenderer';
@@ -175,6 +176,7 @@ export const createApp = (): Application => {
   app.use('/api/newsletter', newsletterRoutes);
   app.use('/api/upload', uploadRoutes);
   app.use('/api/uploads', uploadRoutes);
+  app.use('/api/project-preview', projectPreviewRoutes);
 
   // Serve static Frontend build in non-test environments if present
   if (config.nodeEnv !== 'test') {

@@ -498,6 +498,98 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
   const setActiveSection = onSectionChange ?? setInternalSection;
   const [rawJsonText, setRawJsonText] = useState('');
   const [rawJsonError, setRawJsonError] = useState(null);
+  const [projectFetchState, setProjectFetchState] = useState({});
+  const lastFetchedProjectUrlRef = React.useRef({});
+
+  const autoFetchProjectFromUrl = async (projKey, rawInputUrl) => {
+    const trimmed = String(rawInputUrl || '').trim();
+    if (!trimmed) return;
+    const normalizedCandidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    try {
+      const parsed = new URL(normalizedCandidate);
+      if (!parsed.hostname || !parsed.hostname.includes('.')) return;
+    } catch {
+      return;
+    }
+
+    setProjectFetchState(prev => ({
+      ...prev,
+      [projKey]: { loading: true, error: null, success: null },
+    }));
+
+    try {
+      const res = await fetch(apiUrl('/api/project-preview'), {
+        method: 'POST',
+        headers: adminHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ url: normalizedCandidate }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success || !json?.data) {
+        throw new Error(json?.message || `Unable to fetch website metadata (HTTP ${res.status})`);
+      }
+
+      const fetched = json.data;
+      lastFetchedProjectUrlRef.current[projKey] = normalizedCandidate;
+
+      setCmsData(prev => {
+        const rawList = prev?.projects;
+        const currentItems = Array.isArray(rawList)
+          ? [...rawList]
+          : Array.isArray(rawList?.items)
+            ? [...rawList.items]
+            : [...(DEFAULT_CMS_DATA.projects || [])];
+
+        const targetIdx = currentItems.findIndex((item, idx) => String(item?.id || idx) === String(projKey));
+        if (targetIdx === -1) return prev;
+
+        const existing = currentItems[targetIdx] || {};
+        const updatedItem = {
+          ...existing,
+          title: fetched.title || existing.title,
+          client: fetched.client || existing.client,
+          category: fetched.category || existing.category || 'Development',
+          year: fetched.year || existing.year || String(new Date().getFullYear()),
+          role: fetched.role || existing.role,
+          desc: fetched.desc || existing.desc,
+          stack: Array.isArray(fetched.stack) && fetched.stack.length > 0 ? fetched.stack : existing.stack,
+          url: fetched.url || normalizedCandidate,
+          link: fetched.url || normalizedCandidate,
+          image: fetched.image || existing.image,
+        };
+
+        currentItems[targetIdx] = updatedItem;
+
+        if (Array.isArray(rawList)) {
+          return { ...prev, projects: currentItems };
+        }
+        return {
+          ...prev,
+          projects: {
+            ...(rawList || {}),
+            items: currentItems,
+          },
+        };
+      });
+
+      setProjectFetchState(prev => ({
+        ...prev,
+        [projKey]: {
+          loading: false,
+          error: null,
+          success: `Fetched "${fetched.title}"${fetched.image ? ' + live cover screenshot' : ''} automatically! Click "Publish All Changes" to save.`,
+        },
+      }));
+    } catch (err) {
+      setProjectFetchState(prev => ({
+        ...prev,
+        [projKey]: {
+          loading: false,
+          error: err?.message || 'Failed to auto-fetch website details.',
+          success: null,
+        },
+      }));
+    }
+  };
 
   const updateSectionField = (section, field, value) => {
     setCmsData(prev => ({
@@ -1720,7 +1812,10 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
           {/* Projects List */}
           <div className="space-y-4">
-            {(projects.items || []).map((proj, pIdx) => (
+            {(projects.items || []).map((proj, pIdx) => {
+              const projKey = String(proj.id || pIdx);
+              const fetchStatus = projectFetchState[projKey] || {};
+              return (
               <div key={proj.id || pIdx} className="p-5 rounded-2xl bg-[#140a28] border border-[#e1dcc9]/20 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-white font-bold text-sm">{proj.title || 'Untitled Project'}</span>
@@ -1735,6 +1830,114 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
+                </div>
+
+                {/* Live Project URL Auto-Fetch Bar (Top of Card — Paste URL to auto-populate all fields & cover image!) */}
+                <div
+                  style={{
+                    padding: '0.85rem 1rem',
+                    borderRadius: '0.85rem',
+                    background: '#160d29',
+                    border: '1.5px solid rgba(225, 220, 201, 0.28)',
+                  }}
+                >
+                  <label
+                    style={{
+                      display: 'block',
+                      margin: '0 0 0.45rem 0',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      letterSpacing: '0.04em',
+                      textTransform: 'uppercase',
+                      color: '#e1dcc9',
+                    }}
+                  >
+                    Live Project / Website URL — Paste link to auto-fetch Title, Client, Description, Tech Stack &amp; Cover Image
+                  </label>
+                  <div style={{ display: 'flex', gap: '0.55rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <input
+                      type="url"
+                      placeholder="https://your-client-website.com"
+                      value={proj.url || proj.link || ''}
+                      style={{ flex: '1 1 260px', marginTop: 0 }}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const newItems = [...projects.items];
+                        newItems[pIdx] = { ...newItems[pIdx], url: val, link: val };
+                        updateSectionField('projects', 'items', newItems);
+                      }}
+                      onPaste={(e) => {
+                        const pasted = e.clipboardData?.getData('text') || '';
+                        const clean = pasted.trim();
+                        if (/^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+/i.test(clean)) {
+                          setTimeout(() => autoFetchProjectFromUrl(projKey, clean), 60);
+                        }
+                      }}
+                      onBlur={(e) => {
+                        const val = (e.target.value || '').trim();
+                        const normalized = /^https?:\/\//i.test(val) ? val : val ? `https://${val}` : '';
+                        if (
+                          normalized &&
+                          /^https?:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+/i.test(normalized) &&
+                          lastFetchedProjectUrlRef.current[projKey] !== normalized &&
+                          !fetchStatus.loading
+                        ) {
+                          autoFetchProjectFromUrl(projKey, normalized);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          autoFetchProjectFromUrl(projKey, proj.url || proj.link || '');
+                        }
+                      }}
+                      className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white"
+                    />
+                    <button
+                      type="button"
+                      disabled={Boolean(fetchStatus.loading) || !(proj.url || proj.link)}
+                      onClick={() => autoFetchProjectFromUrl(projKey, proj.url || proj.link || '')}
+                      style={{
+                        background: '#e1dcc9',
+                        color: '#110b06',
+                        borderColor: '#e1dcc9',
+                        fontWeight: 700,
+                        padding: '0.62rem 1rem',
+                        opacity: fetchStatus.loading || !(proj.url || proj.link) ? 0.65 : 1,
+                        cursor: fetchStatus.loading ? 'wait' : 'pointer',
+                      }}
+                    >
+                      {fetchStatus.loading ? (
+                        <>
+                          <Loader2 size={14} />
+                          <span>Fetching Site &amp; Screenshot...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles size={14} />
+                          <span>Auto-Fetch from Link</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {fetchStatus.loading && (
+                    <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: '#fde68a' }}>
+                      Scanning live website metadata, tech stack, and capturing cover screenshot (~4–8s)...
+                    </div>
+                  )}
+                  {fetchStatus.success && (
+                    <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: '#86efac', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <CheckCircle2 size={14} />
+                      <span>{fetchStatus.success}</span>
+                    </div>
+                  )}
+                  {fetchStatus.error && (
+                    <div style={{ marginTop: '0.5rem', fontSize: '0.75rem', color: '#fda4af', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <AlertCircle size={14} />
+                      <span>{fetchStatus.error}</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -1799,7 +2002,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Role & Scope</label>
+                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Role &amp; Scope</label>
                     <input
                       type="text"
                       value={proj.role || ''}
@@ -1812,14 +2015,15 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Live Project / Case Study URL (Optional)</label>
+                    <label className="text-[10px] text-[#e1dcc9] uppercase block mb-1">Tech Stack Tags (Comma-separated)</label>
                     <input
-                      type="url"
-                      placeholder="https://example.com"
-                      value={proj.url || proj.link || ''}
+                      type="text"
+                      placeholder="Next.js, Tailwind CSS, AI / LLM, Technical SEO"
+                      value={Array.isArray(proj.stack) ? proj.stack.join(', ') : (proj.stack || '')}
                       onChange={(e) => {
                         const newItems = [...projects.items];
-                        newItems[pIdx] = { ...newItems[pIdx], url: e.target.value, link: e.target.value };
+                        const stackArr = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+                        newItems[pIdx] = { ...newItems[pIdx], stack: stackArr };
                         updateSectionField('projects', 'items', newItems);
                       }}
                       className="w-full bg-[#1f150c] border border-[#e1dcc9]/25 rounded-lg px-2.5 py-1.5 text-white"
@@ -1828,7 +2032,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                 </div>
 
                 <MediaDropzone
-                  label="Project Cover Artwork"
+                  label="Project Cover Artwork (Auto-captured from URL or Upload Custom Image)"
                   alt={proj.title || 'Project Cover'}
                   value={proj.image || ''}
                   aspect="4/5"
@@ -1853,7 +2057,8 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                   />
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
