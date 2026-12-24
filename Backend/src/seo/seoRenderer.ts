@@ -358,8 +358,8 @@ export const syncSeoFilesToDisk = async (frontendDistPath: string): Promise<void
       }
     }
 
-    // Write IndexNow verification key file & ping Bing/Yandex/IndexNow automatically
-    const indexNowKey = 'c8f92e4a71b34d059a6e1c2b8f4035d7';
+    // Write official Bing Webmaster IndexNow verification key file & ping Bing/IndexNow automatically
+    const indexNowKey = '560c8040add54b2d9440f8051a75e55b';
     fs.writeFileSync(path.join(frontendDistPath, `${indexNowKey}.txt`), indexNowKey, 'utf-8');
     if (process.env.NODE_ENV === 'production') {
       void fetch('https://api.indexnow.org/indexnow', {
