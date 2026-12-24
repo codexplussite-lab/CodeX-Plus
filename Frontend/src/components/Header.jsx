@@ -73,7 +73,7 @@ export default function Header({ ready }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', position: 'relative', zIndex: 70 }}>
           <a className="logo" href="#top" onClick={e => smoothScrollToHash(e, '#top')} aria-label={`${brandName} home`}>
             <img
-              src={resolveMediaUrl(brand.logoUrl) || '/logo.webp'}
+              src={resolveMediaUrl(brand.logoUrl) || '/logo.png'}
               alt={brandName}
               width="136"
               height="36"

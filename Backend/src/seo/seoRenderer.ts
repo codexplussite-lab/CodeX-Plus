@@ -15,6 +15,18 @@ export const slugifySeo = (text: string, fallback = 'item'): string => {
   return clean || fallback;
 };
 
+export const resolveEntitySlug = (item: Record<string, any>, fallback: string): string => {
+  if (typeof item.slug === 'string' && item.slug.trim()) {
+    return slugifySeo(item.slug, fallback);
+  }
+  const rawId = typeof item.id === 'string' ? item.id.trim() : '';
+  const isGeneratedId = /^(service|srv|proj|project|post|article|item|faq)[-_]?\d{6,}$/i.test(rawId);
+  if (rawId && !isGeneratedId) {
+    return slugifySeo(rawId, fallback);
+  }
+  return slugifySeo(item.title || rawId, fallback);
+};
+
 const escapeHtml = (str: string): string =>
   String(str || '')
     .replace(/&/g, '&amp;')
@@ -88,7 +100,7 @@ const getSeoEntities = async (): Promise<NormalizedSeoEntities> => {
   const services = rawServices
     .filter((s: any) => s && s.title)
     .map((s: any, idx: number) => ({
-      slug: slugifySeo(s.slug || s.id || s.title, `service-${idx + 1}`),
+      slug: resolveEntitySlug(s, `service-${idx + 1}`),
       title: String(s.title).trim(),
       body: String(s.body || s.desc || s.description || '').trim(),
       tags: Array.isArray(s.tags) ? s.tags.map(String).filter(Boolean) : [],
@@ -103,7 +115,7 @@ const getSeoEntities = async (): Promise<NormalizedSeoEntities> => {
   const projects = rawProjects
     .filter((p: any) => p && p.title)
     .map((p: any, idx: number) => ({
-      slug: slugifySeo(p.slug || p.id || p.title, `project-${idx + 1}`),
+      slug: resolveEntitySlug(p, `project-${idx + 1}`),
       title: String(p.title).trim(),
       category: String(p.category || p.type || 'Engineering').trim(),
       role: String(p.role || p.type || '').trim(),
@@ -117,7 +129,7 @@ const getSeoEntities = async (): Promise<NormalizedSeoEntities> => {
   const posts = rawPosts
     .filter((p: any) => p && p.title)
     .map((p: any, idx: number) => ({
-      slug: slugifySeo(p.slug || p.id || p.title, `article-${idx + 1}`),
+      slug: resolveEntitySlug(p, `article-${idx + 1}`),
       title: String(p.title).trim(),
       category: String(p.category || 'Engineering').trim(),
       date: String(p.date || '').trim(),
@@ -476,7 +488,7 @@ export const renderDynamicSeoHtml = async (
       name: seo.brandName,
       alternateName: ['CODEX+', 'Codex Plus', 'CODEXplus'],
       url: `${SITE_ORIGIN}/`,
-      logo: `${SITE_ORIGIN}/logo.webp`,
+      logo: `${SITE_ORIGIN}/logo.png`,
       image: `${SITE_ORIGIN}/og-image.jpg`,
       description: seo.metaDescription,
       email: seo.brandEmail,

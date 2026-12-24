@@ -7,7 +7,7 @@ import Visual from '../components/Visual.jsx';
 import { smoothScrollToHash } from '../components/Header.jsx';
 import { projects as defaultprojects } from '../data/content.js';
 import { useCms, useLabels } from '../context/CmsContext.jsx';
-import { resolveMediaUrl, slugifySeo } from '../config/api.js';
+import { resolveMediaUrl, resolveEntitySlug } from '../config/api.js';
 
 export default function Projects({ activeSlug = '', onClearRoute }) {
   const { content } = useCms();
@@ -38,7 +38,7 @@ export default function Projects({ activeSlug = '', onClearRoute }) {
   useEffect(() => {
     if (!activeSlug || projects.length === 0) return;
     const idx = projects.findIndex(
-      (p, i) => slugifySeo(p.slug || p.id || p.title, `project-${i + 1}`) === activeSlug.toLowerCase()
+      (p, i) => resolveEntitySlug(p, `project-${i + 1}`) === activeSlug.toLowerCase()
     );
     if (idx >= 0) {
       const p = projects[idx];
@@ -136,7 +136,7 @@ export default function Projects({ activeSlug = '', onClearRoute }) {
           const showImg = Boolean(imgUrl && !brokenImgs[imgUrl]);
           const subtitle = p.type || p.role || p.category || '';
           const liveUrl = (p.url || p.link || '').trim();
-          const projSlug = slugifySeo(p.slug || p.id || p.title, `project-${i + 1}`);
+          const projSlug = resolveEntitySlug(p, `project-${i + 1}`);
 
           return (
             <a

@@ -93,4 +93,16 @@ export const slugifySeo = (text = '', fallback = 'item') => {
   return clean || fallback;
 };
 
-export default { API_BASE_URL, apiUrl, resolveMediaUrl, getAdminToken, setAdminToken, clearAdminToken, adminHeaders, slugifySeo };
+export const resolveEntitySlug = (item = {}, fallback = 'item') => {
+  if (item && typeof item.slug === 'string' && item.slug.trim()) {
+    return slugifySeo(item.slug, fallback);
+  }
+  const rawId = item && typeof item.id === 'string' ? item.id.trim() : '';
+  const isGeneratedId = /^(service|srv|proj|project|post|article|item|faq)[-_]?\d{6,}$/i.test(rawId);
+  if (rawId && !isGeneratedId) {
+    return slugifySeo(rawId, fallback);
+  }
+  return slugifySeo(item?.title || rawId, fallback);
+};
+
+export default { API_BASE_URL, apiUrl, resolveMediaUrl, getAdminToken, setAdminToken, clearAdminToken, adminHeaders, slugifySeo, resolveEntitySlug };

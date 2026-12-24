@@ -4,7 +4,7 @@ import Visual from '../components/Visual.jsx';
 import SplitText from '../components/bits/SplitText.jsx';
 import { services as defaultservices } from '../data/content.js';
 import { useCms, useLabels } from '../context/CmsContext.jsx';
-import { resolveMediaUrl, slugifySeo } from '../config/api.js';
+import { resolveMediaUrl, resolveEntitySlug } from '../config/api.js';
 
 const seeds = [0, 2, 3, 5, 1];
 
@@ -25,7 +25,7 @@ export default function Services({ activeSlug = '' }) {
   useEffect(() => {
     if (!activeSlug || services.length === 0) return;
     const matchIdx = services.findIndex(
-      (s, idx) => slugifySeo(s.slug || s.id || s.title, `service-${idx + 1}`) === activeSlug.toLowerCase()
+      (s, idx) => resolveEntitySlug(s, `service-${idx + 1}`) === activeSlug.toLowerCase()
     );
     if (matchIdx >= 0) {
       setActive(matchIdx);

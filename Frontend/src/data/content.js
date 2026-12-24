@@ -15,7 +15,7 @@ export const brand = {
   slaResponse: 'We reply within 1 hour on business days',
   city: 'Karachi, Sindh, Pakistan',
   address: 'R-591, F.B Area Block 20, Karachi, Sindh, Pakistan',
-  logoUrl: '/logo.webp',
+  logoUrl: '/logo.png',
   copyright: '',
   socials: []
 };
