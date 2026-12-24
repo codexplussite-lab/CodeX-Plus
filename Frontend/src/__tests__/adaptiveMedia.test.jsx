@@ -3,20 +3,18 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import AdaptiveMedia from '../components/AdaptiveMedia.jsx';
 
-describe('AdaptiveMedia universal CMS image renderer', () => {
-  it('renders full uncropped image (object-fit: contain) with blurred ambient backdrop for any card/banner size', () => {
-    const { container } = render(
-      <AdaptiveMedia src="/api/uploads/wide-banner-3000x800.webp" alt="Custom Admin Upload" />
+describe('AdaptiveMedia universal CMS box-fill renderer', () => {
+  it('fills 100% of the rounded box edge-to-edge (object-fit: cover) with zero side bars for any image size', () => {
+    render(
+      <AdaptiveMedia src="/api/uploads/service-artwork.webp" alt="Custom Admin Upload" />
     );
 
     const img = screen.getByAltText('Custom Admin Upload');
     expect(img).toBeInTheDocument();
-    expect(img.style.objectFit).toBe('contain');
-    expect(img.getAttribute('src')).toContain('wide-banner-3000x800.webp');
-
-    const backdrop = container.querySelector("img[aria-hidden='true']");
-    expect(backdrop).toBeInTheDocument();
-    expect(backdrop.style.objectFit).toBe('cover');
+    expect(img.style.width).toBe('100%');
+    expect(img.style.height).toBe('100%');
+    expect(img.style.objectFit).toBe('cover');
+    expect(img.getAttribute('src')).toContain('service-artwork.webp');
   });
 
   it('falls back cleanly when image fails to load or src is empty', () => {

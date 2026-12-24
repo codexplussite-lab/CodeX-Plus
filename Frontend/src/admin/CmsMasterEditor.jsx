@@ -315,11 +315,11 @@ function MediaDropzone({
               alt={alt}
               onLoad={() => setImgStatus('loaded')}
               onError={() => setImgStatus('error')}
-              className={round ? 'w-full h-full object-cover rounded-full' : 'w-full h-full object-contain'}
+              className={round ? 'w-full h-full object-cover rounded-full' : 'w-full h-full object-cover'}
               style={{
                 width: '100%',
                 height: '100%',
-                objectFit: round ? 'cover' : 'contain',
+                objectFit: squareBox ? 'contain' : 'cover',
                 objectPosition: round ? 'center 22%' : 'center',
                 borderRadius: round ? '9999px' : '0.55rem',
                 display: 'block',
