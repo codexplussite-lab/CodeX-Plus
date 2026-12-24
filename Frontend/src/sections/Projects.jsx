@@ -7,9 +7,9 @@ import Visual from '../components/Visual.jsx';
 import { smoothScrollToHash } from '../components/Header.jsx';
 import { projects as defaultprojects } from '../data/content.js';
 import { useCms, useLabels } from '../context/CmsContext.jsx';
-import { resolveMediaUrl } from '../config/api.js';
+import { resolveMediaUrl, slugifySeo } from '../config/api.js';
 
-export default function Projects() {
+export default function Projects({ activeSlug = '', onClearRoute }) {
   const { content } = useCms();
   const L = useLabels();
   const rawProjects = content?.projects || defaultprojects;
@@ -34,6 +34,25 @@ export default function Projects() {
     window.addEventListener('resize', onResize, { passive: true });
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  useEffect(() => {
+    if (!activeSlug || projects.length === 0) return;
+    const idx = projects.findIndex(
+      (p, i) => slugifySeo(p.slug || p.id || p.title, `project-${i + 1}`) === activeSlug.toLowerCase()
+    );
+    if (idx >= 0) {
+      const p = projects[idx];
+      setSelectedProject({ ...p, liveUrl: (p.url || p.link || '').trim(), seed: idx + 2 });
+    }
+  }, [activeSlug, projects.length]);
+
+  const closeProjectModal = () => {
+    setSelectedProject(null);
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/work/')) {
+      window.history.pushState({}, '', '/');
+      onClearRoute?.();
+    }
+  };
 
   useEffect(() => {
     if (!selectedProject) return undefined;
@@ -117,16 +136,20 @@ export default function Projects() {
           const showImg = Boolean(imgUrl && !brokenImgs[imgUrl]);
           const subtitle = p.type || p.role || p.category || '';
           const liveUrl = (p.url || p.link || '').trim();
+          const projSlug = slugifySeo(p.slug || p.id || p.title, `project-${i + 1}`);
 
           return (
             <a
               className="project"
-              href={liveUrl && /^https?:\/\//i.test(liveUrl) ? liveUrl : `#project-${i + 1}`}
+              href={`/work/${projSlug}`}
               key={p.id || `${p.title}-${i}`}
               data-cursor="View"
               aria-label={`${p.title}${subtitle ? `, ${subtitle}` : ''}${p.year ? `, ${p.year}` : ''}`}
               onClick={e => {
                 e.preventDefault();
+                if (typeof window !== 'undefined') {
+                  window.history.pushState({}, '', `/work/${projSlug}`);
+                }
                 setSelectedProject({ ...p, liveUrl, seed: i + 2 });
               }}
             >
@@ -175,7 +198,7 @@ export default function Projects() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="project-modal-title"
-            onClick={() => setSelectedProject(null)}
+            onClick={closeProjectModal}
             style={{
               position: 'fixed',
               inset: 0,
@@ -205,7 +228,7 @@ export default function Projects() {
             >
               <button
                 type="button"
-                onClick={() => setSelectedProject(null)}
+                onClick={closeProjectModal}
                 aria-label="Close project details"
                 style={{
                   position: 'absolute',
@@ -289,7 +312,7 @@ export default function Projects() {
                     href="#contact-form"
                     className="btn btn--light"
                     onClick={e => {
-                      setSelectedProject(null);
+                      closeProjectModal();
                       setTimeout(() => smoothScrollToHash(e, '#contact-form'), 60);
                     }}
                   >

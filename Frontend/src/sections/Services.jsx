@@ -4,11 +4,11 @@ import Visual from '../components/Visual.jsx';
 import SplitText from '../components/bits/SplitText.jsx';
 import { services as defaultservices } from '../data/content.js';
 import { useCms, useLabels } from '../context/CmsContext.jsx';
-import { resolveMediaUrl } from '../config/api.js';
+import { resolveMediaUrl, slugifySeo } from '../config/api.js';
 
 const seeds = [0, 2, 3, 5, 1];
 
-export default function Services() {
+export default function Services({ activeSlug = '' }) {
   const { content } = useCms();
   const L = useLabels();
   const rawServices = content?.services || defaultservices;
@@ -21,6 +21,19 @@ export default function Services() {
 
   const [active, setActive] = useState(0);
   const [brokenImages, setBrokenImages] = useState({});
+
+  useEffect(() => {
+    if (!activeSlug || services.length === 0) return;
+    const matchIdx = services.findIndex(
+      (s, idx) => slugifySeo(s.slug || s.id || s.title, `service-${idx + 1}`) === activeSlug.toLowerCase()
+    );
+    if (matchIdx >= 0) {
+      setActive(matchIdx);
+      setTimeout(() => {
+        document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' });
+      }, 150);
+    }
+  }, [activeSlug, services.length]);
 
   const safeActive = services.length > 0 ? Math.min(active, services.length - 1) : 0;
   const currentService = services[safeActive];

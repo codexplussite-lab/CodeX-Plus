@@ -24,9 +24,9 @@ const AdminPanel = lazy(() => import('./admin/AdminPanel.jsx'));
 
 gsap.registerPlugin(ScrollTrigger);
 
-function MainSite() {
-  const [ready, setReady] = useState(false);
-  const { content } = useCms();
+function MainSite({ seoRoute, onResetRoute }) {
+  const [ready, setReady] = useState(() => Boolean(seoRoute?.type));
+  const { content, cmsReady } = useCms();
   const isMaintenance = Boolean(content?.settings?.maintenanceMode);
   const isDevMode = typeof window !== 'undefined' && window.localStorage.getItem('codexplus_dev_mode') === 'true';
 
@@ -91,24 +91,32 @@ function MainSite() {
           Developer Mode Active (Maintenance Bypassed)
         </div>
       )}
-      <Preloader
-        onDone={() => {
-          setReady(true);
-          window.__lenis?.start();
-        }}
-      />
+      {!seoRoute?.type && (
+        <Preloader
+          onDone={() => {
+            setReady(true);
+            window.__lenis?.start();
+          }}
+        />
+      )}
       <a className="skip-link" href="#main">Skip to content</a>
       <Header ready={ready} />
       <main id="main" tabIndex={-1}>
         <Hero ready={ready} />
         <About />
         <Statement />
-        <Services />
-        <Projects />
+        <Services activeSlug={seoRoute?.type === 'service' ? seoRoute.slug : ''} />
+        <Projects
+          activeSlug={seoRoute?.type === 'work' ? seoRoute.slug : ''}
+          onClearRoute={onResetRoute}
+        />
         <Faq />
         <Team />
         <Testimonials />
-        <Journal />
+        <Journal
+          activeSlug={seoRoute?.type === 'journal' ? seoRoute.slug : ''}
+          onClearRoute={onResetRoute}
+        />
       </main>
       <Footer />
       <Noise fixed fps={0} opacity={0.045} className="grain" />
@@ -144,7 +152,20 @@ export default function App() {
   const cleanPath = (loc.pathname || '/').replace(/\/+$/, '') || '/';
   const cleanHash = (loc.hash || '').toLowerCase();
   const isAdminRoute = cleanPath === '/admin' || (cleanPath === '/' && (cleanHash === '#admin' || cleanHash.startsWith('#admin/')));
-  const isHomeRoute = cleanPath === '/';
+
+  const serviceMatch = cleanPath.match(/^\/services\/([a-z0-9-]+)$/i);
+  const workMatch = cleanPath.match(/^\/work\/([a-z0-9-]+)$/i);
+  const journalMatch = cleanPath.match(/^\/journal\/([a-z0-9-]+)$/i);
+
+  const seoRoute = serviceMatch
+    ? { type: 'service', slug: serviceMatch[1] }
+    : workMatch
+      ? { type: 'work', slug: workMatch[1] }
+      : journalMatch
+        ? { type: 'journal', slug: journalMatch[1] }
+        : null;
+
+  const isMainRoute = cleanPath === '/' || Boolean(seoRoute);
 
   return (
     <CmsProvider>
@@ -158,8 +179,11 @@ export default function App() {
         >
           <AdminPanel onBackToSite={() => navigateTo('/')} />
         </Suspense>
-      ) : isHomeRoute ? (
-        <MainSite />
+      ) : isMainRoute ? (
+        <MainSite
+          seoRoute={seoRoute}
+          onResetRoute={() => setLoc({ pathname: '/', hash: '' })}
+        />
       ) : (
         <NotFoundPage onGoHome={() => navigateTo('/')} />
       )}

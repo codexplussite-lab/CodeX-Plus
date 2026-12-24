@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Visual from '../components/Visual.jsx';
 import ScrollVelocity from '../components/bits/ScrollVelocity.jsx';
 import AnimatedContent from '../components/bits/AnimatedContent.jsx';
@@ -6,9 +6,9 @@ import SplitText from '../components/bits/SplitText.jsx';
 import JournalArticleModal from '../components/JournalArticleModal.jsx';
 import { partners as defaultpartners, posts as defaultposts } from '../data/content.js';
 import { useCms, useLabels } from '../context/CmsContext.jsx';
-import { resolveMediaUrl } from '../config/api.js';
+import { resolveMediaUrl, slugifySeo } from '../config/api.js';
 
-export default function Journal() {
+export default function Journal({ activeSlug = '', onClearRoute }) {
   const { content } = useCms();
   const L = useLabels();
   const rawPartners = content?.partners || defaultpartners;
@@ -22,11 +22,34 @@ export default function Journal() {
   const [selectedIdx, setSelectedIdx] = useState(null);
   const [brokenImgs, setBrokenImgs] = useState({});
 
+  useEffect(() => {
+    if (!activeSlug || posts.length === 0) return;
+    const idx = posts.findIndex(
+      (p, i) => slugifySeo(p.slug || p.id || p.title, `article-${i + 1}`) === activeSlug.toLowerCase()
+    );
+    if (idx >= 0) {
+      setSelectedIdx(idx);
+    }
+  }, [activeSlug, posts.length]);
+
   if (posts.length === 0 && partners.length === 0) return null;
 
   const openArticle = (e, index) => {
     if (e) e.preventDefault();
+    const targetPost = posts[index];
+    if (targetPost && typeof window !== 'undefined') {
+      const slug = slugifySeo(targetPost.slug || targetPost.id || targetPost.title, `article-${index + 1}`);
+      window.history.pushState({}, '', `/journal/${slug}`);
+    }
     setSelectedIdx(index);
+  };
+
+  const closeArticle = () => {
+    setSelectedIdx(null);
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/journal/')) {
+      window.history.pushState({}, '', '/');
+      onClearRoute?.();
+    }
   };
 
   return (
@@ -46,7 +69,7 @@ export default function Journal() {
             />
             <a
               className="link-arrow"
-              href="#journal-1"
+              href={`/journal/${slugifySeo(posts[0]?.slug || posts[0]?.id || posts[0]?.title, 'article-1')}`}
               onClick={e => openArticle(e, 0)}
             >
               {L.journalCta} <span aria-hidden="true">→</span>
@@ -56,6 +79,7 @@ export default function Journal() {
             {posts.map((p, i) => {
               const imgUrl = resolveMediaUrl(p.image);
               const showImg = Boolean(imgUrl && !brokenImgs[imgUrl]);
+              const articleSlug = slugifySeo(p.slug || p.id || p.title, `article-${i + 1}`);
               return (
                 <AnimatedContent
                   key={p.id || `${p.title}-${i}`}
@@ -67,7 +91,7 @@ export default function Journal() {
                 >
                   <article className="post" data-cursor="Read">
                     <a
-                      href={`#journal-${i + 1}`}
+                      href={`/journal/${articleSlug}`}
                       onClick={e => openArticle(e, i)}
                       aria-label={`Read article: ${p.title}`}
                     >
@@ -121,8 +145,15 @@ export default function Journal() {
       <JournalArticleModal
         posts={posts}
         activeIndex={selectedIdx}
-        onClose={() => setSelectedIdx(null)}
-        onSelectIndex={idx => setSelectedIdx(idx)}
+        onClose={closeArticle}
+        onSelectIndex={idx => {
+          const nextPost = posts[idx];
+          if (nextPost && typeof window !== 'undefined') {
+            const slug = slugifySeo(nextPost.slug || nextPost.id || nextPost.title, `article-${idx + 1}`);
+            window.history.pushState({}, '', `/journal/${slug}`);
+          }
+          setSelectedIdx(idx);
+        }}
       />
     </section>
   );

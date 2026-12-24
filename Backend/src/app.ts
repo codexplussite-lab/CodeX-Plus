@@ -16,6 +16,7 @@ import statsRoutes from './routes/stats.routes';
 import newsletterRoutes from './routes/newsletter.routes';
 import uploadRoutes from './routes/upload.routes';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
+import { handleDynamicSitemap, handleDynamicLlmsTxt, renderDynamicSeoHtml } from './seo/seoRenderer';
 
 export const createApp = (): Application => {
   const app = express();
@@ -85,14 +86,25 @@ export const createApp = (): Application => {
     app.use(morgan('dev'));
   }
 
+  // Dynamic SEO & AI Discovery endpoints (always synchronized with live PostgreSQL CMS)
+  app.get('/sitemap.xml', (req, res, next) => {
+    handleDynamicSitemap(req, res).catch(next);
+  });
+  app.get('/llms.txt', (req, res, next) => {
+    handleDynamicLlmsTxt(req, res).catch(next);
+  });
+
   // Root welcome endpoint
   app.get('/', (req, res, next) => {
-    // In production/browser requests, serve SPA index.html when HTML is requested
+    // In production/browser requests, serve dynamically SEO-injected SPA index.html when HTML is requested
     const acceptsHtml = req.headers.accept && req.headers.accept.includes('text/html');
     if (config.nodeEnv !== 'test' && acceptsHtml) {
       const frontendDistPath = path.resolve(__dirname, '../../Frontend/dist');
-      if (fs.existsSync(frontendDistPath)) {
-        return res.sendFile(path.join(frontendDistPath, 'index.html'));
+      if (fs.existsSync(path.join(frontendDistPath, 'index.html'))) {
+        renderDynamicSeoHtml(frontendDistPath, '/')
+          .then(({ status, html }) => res.status(status).type('html').send(html))
+          .catch(next);
+        return;
       }
     }
 
@@ -131,15 +143,14 @@ export const createApp = (): Application => {
   if (config.nodeEnv !== 'test') {
     const frontendDistPath = path.resolve(__dirname, '../../Frontend/dist');
     if (fs.existsSync(frontendDistPath)) {
-      app.use(express.static(frontendDistPath));
-      const validSpaRoutes = new Set(['/', '/admin']);
+      app.use(express.static(frontendDistPath, { index: false }));
       app.get('*', (req, res, next) => {
         if (req.path.startsWith('/api')) {
           return next();
         }
-        const normalizedPath = req.path.replace(/\/+$/, '') || '/';
-        const status = validSpaRoutes.has(normalizedPath) ? 200 : 404;
-        res.status(status).sendFile(path.join(frontendDistPath, 'index.html'));
+        renderDynamicSeoHtml(frontendDistPath, req.path)
+          .then(({ status, html }) => res.status(status).type('html').send(html))
+          .catch(next);
       });
     }
   }

@@ -83,4 +83,14 @@ export const adminHeaders = (extra = {}) => {
   return token ? { ...extra, Authorization: `Bearer ${token}` } : { ...extra };
 };
 
-export default { API_BASE_URL, apiUrl, resolveMediaUrl, getAdminToken, setAdminToken, clearAdminToken, adminHeaders };
+export const slugifySeo = (text = '', fallback = 'item') => {
+  const clean = String(text || '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+  return clean || fallback;
+};
+
+export default { API_BASE_URL, apiUrl, resolveMediaUrl, getAdminToken, setAdminToken, clearAdminToken, adminHeaders, slugifySeo };
