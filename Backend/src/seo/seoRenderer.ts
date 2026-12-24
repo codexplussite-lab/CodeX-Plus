@@ -320,6 +320,59 @@ export const syncSeoFilesToDisk = async (frontendDistPath: string): Promise<void
 
     fs.writeFileSync(path.join(frontendDistPath, 'sitemap.xml'), xml, 'utf-8');
     fs.writeFileSync(path.join(frontendDistPath, 'llms.txt'), lines.join('\n') + '\n', 'utf-8');
+
+    // Pre-render static HTML files into Frontend/dist/<route>/index.html so Nginx `try_files $uri $uri/index.html`
+    // serves unique <title>, <meta description>, <link rel="canonical">, JSON-LD, and static HTML body for every URL!
+    const templatePath = path.join(frontendDistPath, 'index.html');
+    const baseTemplateBackup = path.join(frontendDistPath, '_spa_template.html');
+    if (fs.existsSync(templatePath) && !fs.existsSync(baseTemplateBackup)) {
+      fs.copyFileSync(templatePath, baseTemplateBackup);
+    }
+
+    if (fs.existsSync(baseTemplateBackup)) {
+      // Clear stale generated route directories before writing current CMS routes
+      for (const dirName of ['services', 'work', 'journal']) {
+        const fullDir = path.join(frontendDistPath, dirName);
+        if (fs.existsSync(fullDir)) {
+          fs.rmSync(fullDir, { recursive: true, force: true });
+        }
+      }
+
+      const routePaths = [
+        '/',
+        ...seo.services.map((s) => `/services/${s.slug}`),
+        ...seo.projects.map((p) => `/work/${p.slug}`),
+        ...seo.posts.map((post) => `/journal/${post.slug}`),
+      ];
+
+      for (const routePath of routePaths) {
+        const { status, html } = await renderDynamicSeoHtml(frontendDistPath, routePath, baseTemplateBackup);
+        if (status !== 200) continue;
+        if (routePath === '/') {
+          fs.writeFileSync(templatePath, html, 'utf-8');
+        } else {
+          const routeDir = path.join(frontendDistPath, ...routePath.split('/').filter(Boolean));
+          fs.mkdirSync(routeDir, { recursive: true });
+          fs.writeFileSync(path.join(routeDir, 'index.html'), html, 'utf-8');
+        }
+      }
+    }
+
+    // Write IndexNow verification key file & ping Bing/Yandex/IndexNow automatically
+    const indexNowKey = 'c8f92e4a71b34d059a6e1c2b8f4035d7';
+    fs.writeFileSync(path.join(frontendDistPath, `${indexNowKey}.txt`), indexNowKey, 'utf-8');
+    if (process.env.NODE_ENV === 'production') {
+      void fetch('https://api.indexnow.org/indexnow', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({
+          host: 'codexplus.site',
+          key: indexNowKey,
+          keyLocation: `${SITE_ORIGIN}/${indexNowKey}.txt`,
+          urlList: urls.map((u) => u.loc),
+        }),
+      }).catch(() => {});
+    }
   } catch (err) {
     console.warn('[SEO] Disk sync warning:', err);
   }
@@ -327,9 +380,10 @@ export const syncSeoFilesToDisk = async (frontendDistPath: string): Promise<void
 
 export const renderDynamicSeoHtml = async (
   frontendDistPath: string,
-  reqPath: string
+  reqPath: string,
+  explicitTemplatePath?: string
 ): Promise<{ status: number; html: string }> => {
-  const indexHtmlPath = path.join(frontendDistPath, 'index.html');
+  const indexHtmlPath = explicitTemplatePath || path.join(frontendDistPath, 'index.html');
   const template = fs.readFileSync(indexHtmlPath, 'utf-8');
   const cleanPath = reqPath.replace(/\/+$/, '') || '/';
 

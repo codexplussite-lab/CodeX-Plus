@@ -19,6 +19,7 @@ import Footer from './sections/Footer.jsx';
 import MaintenancePage from './components/MaintenancePage.jsx';
 import NotFoundPage from './components/NotFoundPage.jsx';
 import { CmsProvider, useCms } from './context/CmsContext.jsx';
+import { resolveEntitySlug } from './config/api.js';
 
 const AdminPanel = lazy(() => import('./admin/AdminPanel.jsx'));
 
@@ -62,6 +63,86 @@ function MainSite({ seoRoute, onResetRoute }) {
       ScrollTrigger.refresh();
     }
   }, [ready]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || !cmsReady) return;
+    const brandName = content?.brand?.siteName || content?.brand?.name || 'CODEXplus';
+    const setTag = (sel, attr, val, text) => {
+      let el = document.querySelector(sel);
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, val);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', text);
+    };
+    const setCanonical = (url) => {
+      let link = document.querySelector('link[rel="canonical"]');
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'canonical';
+        document.head.appendChild(link);
+      }
+      link.href = url;
+    };
+
+    if (!seoRoute?.type) {
+      setCanonical('https://codexplus.site/');
+      return;
+    }
+
+    if (seoRoute.type === 'service') {
+      const list = Array.isArray(content?.services) ? content.services : (content?.services?.items || []);
+      const srv = list.find((s, i) => resolveEntitySlug(s, `service-${i + 1}`) === seoRoute.slug.toLowerCase());
+      if (srv) {
+        const title = `${srv.title} | ${brandName}`;
+        const desc = srv.body || srv.desc || content?.settings?.metaDescription || '';
+        const url = `https://codexplus.site/services/${seoRoute.slug.toLowerCase()}`;
+        document.title = title;
+        setCanonical(url);
+        setTag('meta[property="og:url"]', 'property', 'og:url', url);
+        setTag('meta[property="og:title"]', 'property', 'og:title', title);
+        setTag('meta[name="twitter:title"]', 'name', 'twitter:title', title);
+        if (desc) {
+          setTag('meta[name="description"]', 'name', 'description', desc);
+          setTag('meta[property="og:description"]', 'property', 'og:description', desc);
+          setTag('meta[name="twitter:description"]', 'name', 'twitter:description', desc);
+        }
+      }
+    } else if (seoRoute.type === 'work') {
+      const list = Array.isArray(content?.projects) ? content.projects : (content?.projects?.items || []);
+      const proj = list.find((p, i) => resolveEntitySlug(p, `project-${i + 1}`) === seoRoute.slug.toLowerCase());
+      if (proj) {
+        const title = `${proj.title} – Case Study | ${brandName}`;
+        const desc = proj.desc || `${proj.title} (${proj.category || 'Engineering'}) by ${brandName}.`;
+        const url = `https://codexplus.site/work/${seoRoute.slug.toLowerCase()}`;
+        document.title = title;
+        setCanonical(url);
+        setTag('meta[property="og:url"]', 'property', 'og:url', url);
+        setTag('meta[property="og:title"]', 'property', 'og:title', title);
+        setTag('meta[name="twitter:title"]', 'name', 'twitter:title', title);
+        setTag('meta[name="description"]', 'name', 'description', desc);
+        setTag('meta[property="og:description"]', 'property', 'og:description', desc);
+      }
+    } else if (seoRoute.type === 'journal') {
+      const list = Array.isArray(content?.posts) ? content.posts : [];
+      const post = list.find((p, i) => resolveEntitySlug(p, `article-${i + 1}`) === seoRoute.slug.toLowerCase());
+      if (post) {
+        const title = `${post.title} | ${brandName}`;
+        const desc = post.excerpt || (post.body || '').slice(0, 160);
+        const url = `https://codexplus.site/journal/${seoRoute.slug.toLowerCase()}`;
+        document.title = title;
+        setCanonical(url);
+        setTag('meta[property="og:url"]', 'property', 'og:url', url);
+        setTag('meta[property="og:title"]', 'property', 'og:title', title);
+        setTag('meta[name="twitter:title"]', 'name', 'twitter:title', title);
+        if (desc) {
+          setTag('meta[name="description"]', 'name', 'description', desc);
+          setTag('meta[property="og:description"]', 'property', 'og:description', desc);
+        }
+      }
+    }
+  }, [seoRoute?.type, seoRoute?.slug, cmsReady, content]);
 
   if (isMaintenance && !isDevMode) {
     return <MaintenancePage brand={content?.brand} />;
