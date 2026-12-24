@@ -207,6 +207,25 @@ export default function Footer() {
                 <span>Chat on WhatsApp</span>
               </a>
             )}
+            <div style={{ marginTop: '0.85rem' }}>
+              <a
+                href="https://techbehemoths.com/company/codexplus"
+                target="_blank"
+                rel="noopener"
+                data-techbehemoths-verification
+                className="footer__social-btn"
+                title="CODEXplus Verified on TechBehemoths"
+              >
+                <img
+                  src="https://cdn.techbehemoths.com/public/static/validation/tb-verified-logo.svg"
+                  alt="TechBehemoths Verification"
+                  loading="lazy"
+                  decoding="async"
+                  style={{ height: '16px', width: 'auto' }}
+                />
+                <span>TechBehemoths Listed</span>
+              </a>
+            </div>
           </div>
           <nav aria-label="Footer">
             <h3>{L.footerExploreTitle}</h3>

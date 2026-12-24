@@ -452,7 +452,7 @@ export const renderDynamicSeoHtml = async (
                 .join('')}</section>`
             : ''
         }
-        <footer><p>Contact: <a href="mailto:${escapeHtml(seo.brandEmail)}">${escapeHtml(seo.brandEmail)}</a> · ${escapeHtml(seo.brandPhone)} · ${escapeHtml(seo.brandAddress)}</p></footer>
+        <footer><p>Contact: <a href="mailto:${escapeHtml(seo.brandEmail)}">${escapeHtml(seo.brandEmail)}</a> · ${escapeHtml(seo.brandPhone)} · ${escapeHtml(seo.brandAddress)} · <a href="https://techbehemoths.com/company/codexplus" target="_blank" rel="noopener" data-techbehemoths-verification><img src="https://cdn.techbehemoths.com/public/static/validation/tb-verified-logo.svg" alt="TechBehemoths Verification" /></a></p></footer>
       </div>`;
   } else if (serviceMatch) {
     const slug = serviceMatch[1].toLowerCase();
@@ -561,7 +561,7 @@ export const renderDynamicSeoHtml = async (
         name: seo.founderName,
         jobTitle: seo.founderRole,
       },
-      sameAs: seo.socials,
+      sameAs: Array.from(new Set([...seo.socials, 'https://techbehemoths.com/company/codexplus'])),
     },
     {
       '@type': 'WebSite',
