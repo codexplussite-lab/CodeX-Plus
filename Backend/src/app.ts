@@ -14,7 +14,8 @@ import cmsRoutes from './routes/cms.routes';
 import authRoutes from './routes/auth.routes';
 import statsRoutes from './routes/stats.routes';
 import newsletterRoutes from './routes/newsletter.routes';
-import uploadRoutes from './routes/upload.routes';
+import uploadRoutes, { UPLOADS_DIR } from './routes/upload.routes';
+import { storage } from './db/storage';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler';
 import { handleDynamicSitemap, handleDynamicLlmsTxt, renderDynamicSeoHtml } from './seo/seoRenderer';
 
@@ -92,6 +93,42 @@ export const createApp = (): Application => {
   });
   app.get('/llms.txt', (req, res, next) => {
     handleDynamicLlmsTxt(req, res).catch(next);
+  });
+
+  // Dynamic /favicon.ico handler so browsers requesting /favicon.ico directly always receive the Admin CMS favicon
+  app.get('/favicon.ico', async (_req, res) => {
+    try {
+      const cms = (await storage.getCmsContent()) as Record<string, any> | null;
+      const fav = String(cms?.settings?.favicon || '').trim();
+      if (fav) {
+        let filename = '';
+        if (fav.includes('view?f=')) {
+          filename = decodeURIComponent(fav.split('view?f=')[1].split('&')[0]);
+        } else if (fav.includes('uploads/')) {
+          filename = decodeURIComponent(fav.split('uploads/')[1].split('?')[0]);
+        }
+        if (filename) {
+          const media = await storage.getMedia(filename, UPLOADS_DIR);
+          if (media) {
+            res.set({
+              'Content-Type': media.mimeType,
+              'Cache-Control': 'no-cache, must-revalidate',
+            });
+            res.status(200).send(media.data);
+            return;
+          }
+        }
+      }
+      const fallbackPath = path.resolve(__dirname, '../../Frontend/dist/favicon.png');
+      if (fs.existsSync(fallbackPath)) {
+        res.set('Cache-Control', 'no-cache');
+        res.sendFile(fallbackPath);
+        return;
+      }
+      res.status(404).end();
+    } catch {
+      res.status(404).end();
+    }
   });
 
   // Root welcome endpoint

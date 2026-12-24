@@ -61,6 +61,7 @@ interface NormalizedSeoEntities {
   projects: Array<{ slug: string; title: string; category: string; role: string; year: string; desc: string; image: string; url: string }>;
   posts: Array<{ slug: string; title: string; category: string; date: string; readTime: string; excerpt: string; body: string; image: string }>;
   faqs: Array<{ q: string; a: string }>;
+  rawCms: Record<string, any>;
 }
 
 const getSeoEntities = async (): Promise<NormalizedSeoEntities> => {
@@ -201,6 +202,7 @@ const getSeoEntities = async (): Promise<NormalizedSeoEntities> => {
     projects,
     posts,
     faqs,
+    rawCms: cms,
   };
 };
 
@@ -639,12 +641,20 @@ export const renderDynamicSeoHtml = async (
   }
 
   const jsonLdString = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/<\//g, '<\\/');
+  const hasInitialCms = seo.rawCms && Object.keys(seo.rawCms).length > 0;
+  const initialCmsScript = hasInitialCms
+    ? `\n    <script id="cx-initial-cms">window.__INITIAL_CMS_DATA__=${JSON.stringify(seo.rawCms)
+        .replace(/<\//g, '<\\/')
+        .replace(/<!--/g, '<\\!--')};</script>`
+    : '';
 
   let out = template
+    .replace(/<script id="cx-initial-cms">[\s\S]*?<\/script>\s*/gi, '')
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(pageTitle)}</title>`)
     .replace(/<meta name="description"[^>]*>/i, `<meta name="description" content="${escapeHtml(pageDesc)}" />`)
     .replace(/<link rel="canonical"[^>]*>/i, `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`)
     .replace(/<link rel="icon"[^>]*>\s*/gi, '')
+    .replace(/<link rel="shortcut icon"[^>]*>\s*/gi, '')
     .replace(
       /<link rel="apple-touch-icon"[^>]*>/i,
       `<link rel="icon" type="${escapeHtml(seo.faviconMime)}" href="${escapeHtml(seo.faviconUrl)}" />\n    <link rel="shortcut icon" type="${escapeHtml(seo.faviconMime)}" href="${escapeHtml(seo.faviconUrl)}" />\n    <link rel="apple-touch-icon" href="${escapeHtml(seo.faviconUrl)}" />`
@@ -659,7 +669,7 @@ export const renderDynamicSeoHtml = async (
     .replace(/<meta name="twitter:image"[^>]*>/i, `<meta name="twitter:image" content="${escapeHtml(ogImage)}" />`)
     .replace(
       /<script type="application\/ld\+json">[\s\S]*?<\/script>/i,
-      `<script type="application/ld+json">${jsonLdString}</script>`
+      `<script type="application/ld+json">${jsonLdString}</script>${initialCmsScript}`
     );
 
   if (staticBodyHtml) {

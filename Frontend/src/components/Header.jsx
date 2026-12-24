@@ -66,17 +66,19 @@ export default function Header({ ready }) {
     <>
       <motion.header
         className={`header ${solid ? 'header--solid' : ''} ${open ? 'header--menu-open' : ''}`}
-        initial={{ y: -80, opacity: 0 }}
+        initial={false}
         animate={ready ? { y: hidden && !open ? -96 : 0, opacity: 1 } : { y: 0, opacity: 1 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', position: 'relative', zIndex: 70 }}>
           <a className="logo" href="#top" onClick={e => smoothScrollToHash(e, '#top')} aria-label={`${brandName} home`}>
             <img
-              src={resolveMediaUrl(brand.logoUrl) || '/logo.png'}
+              src={resolveMediaUrl(brand.logoUrl) || '/brand-logo.webp'}
               alt={brandName}
-              width="136"
+              width="126"
               height="36"
+              decoding="sync"
+              fetchPriority="high"
               style={{ height: '36px', width: 'auto', objectFit: 'contain' }}
             />
           </a>

@@ -127,6 +127,69 @@ function inferIconMime(href = '') {
   return '';
 }
 
+const CMS_LOCAL_CACHE_KEY = 'codexplus_cms_cache_v2';
+
+function isTestRuntime() {
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.MODE === 'test') {
+      return true;
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    if (typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'test') {
+      return true;
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
+
+function readInitialCmsState() {
+  if (typeof window !== 'undefined' && !isTestRuntime()) {
+    const inlineCms = window.__INITIAL_CMS_DATA__;
+    if (inlineCms && typeof inlineCms === 'object' && !Array.isArray(inlineCms) && Object.keys(inlineCms).length > 0) {
+      return {
+        data: normalizeCmsPayload(inlineCms, DEFAULT_CMS_DATA),
+        ready: true,
+      };
+    }
+    try {
+      const cachedRaw = window.localStorage?.getItem(CMS_LOCAL_CACHE_KEY);
+      if (cachedRaw) {
+        const parsed = JSON.parse(cachedRaw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && Object.keys(parsed).length > 0) {
+          return {
+            data: normalizeCmsPayload(parsed, DEFAULT_CMS_DATA),
+            ready: true,
+          };
+        }
+      }
+    } catch {
+      // ignore localStorage read/parse issues
+    }
+  }
+  return {
+    data: normalizeCmsPayload(DEFAULT_CMS_DATA, DEFAULT_CMS_DATA),
+    ready: false,
+  };
+}
+
+function persistCmsCache(payload) {
+  if (typeof window === 'undefined' || isTestRuntime()) return;
+  try {
+    if (payload && typeof payload === 'object') {
+      window.localStorage?.setItem(CMS_LOCAL_CACHE_KEY, JSON.stringify(payload));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+let activeFaviconRequestToken = 0;
+
 export function applyDocumentFavicon(rawFavicon) {
   if (!rawFavicon || typeof document === 'undefined') return;
   const trimmed = String(rawFavicon).trim();
@@ -161,6 +224,55 @@ export function applyDocumentFavicon(rawFavicon) {
     }
     link.href = finalHref;
     document.head.appendChild(link);
+  }
+
+  // Downscale raster favicons (including 2000x2000 ~1MB WebP/PNG exports from Admin) onto a crisp 64x64 PNG canvas
+  // so Chrome/Edge/Safari browser tabs render the icon immediately without dropping oversized images.
+  if (
+    typeof window !== 'undefined' &&
+    typeof Image !== 'undefined' &&
+    !isTestRuntime() &&
+    mime !== 'image/svg+xml'
+  ) {
+    const requestToken = ++activeFaviconRequestToken;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (requestToken !== activeFaviconRequestToken) return;
+      try {
+        const size = 64;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        ctx.clearRect(0, 0, size, size);
+        const natW = img.naturalWidth || size;
+        const natH = img.naturalHeight || size;
+        const scale = Math.min(size / natW, size / natH);
+        const drawW = Math.max(1, Math.round(natW * scale));
+        const drawH = Math.max(1, Math.round(natH * scale));
+        const offsetX = Math.round((size - drawW) / 2);
+        const offsetY = Math.round((size - drawH) / 2);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+
+        const pngDataUrl = canvas.toDataURL('image/png');
+        if (!pngDataUrl || !pngDataUrl.startsWith('data:image/png')) return;
+
+        document
+          .querySelectorAll("link[rel='icon'], link[rel='shortcut icon']")
+          .forEach(el => {
+            el.setAttribute('type', 'image/png');
+            el.setAttribute('href', pngDataUrl);
+          });
+      } catch {
+        // Keep the direct URL fallback if canvas conversion is tainted or unsupported
+      }
+    };
+    img.src = finalHref;
   }
 }
 
@@ -285,9 +397,10 @@ const CmsContext = createContext({
 });
 
 export function CmsProvider({ children }) {
-  const [content, setContent] = useState(() => normalizeCmsPayload(DEFAULT_CMS_DATA, DEFAULT_CMS_DATA));
-  const [cmsReady, setCmsReady] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [initialCms] = useState(() => readInitialCmsState());
+  const [content, setContent] = useState(() => initialCms.data);
+  const [cmsReady, setCmsReady] = useState(() => initialCms.ready);
+  const [loading, setLoading] = useState(() => !initialCms.ready);
   const [error, setError] = useState(null);
 
   const fetchCmsContent = async () => {
@@ -297,6 +410,7 @@ export function CmsProvider({ children }) {
       if (res.ok) {
         const json = await res.json();
         if (json.success && json.data && Object.keys(json.data).length > 0) {
+          persistCmsCache(json.data);
           setContent(normalizeCmsPayload(json.data, DEFAULT_CMS_DATA));
         }
       }
@@ -394,7 +508,10 @@ export function CmsProvider({ children }) {
         };
       }
       if (json.data) {
+        persistCmsCache(json.data);
         setContent(normalizeCmsPayload(json.data, DEFAULT_CMS_DATA));
+      } else {
+        persistCmsCache(normalizedNew);
       }
       return json;
     } catch (err) {

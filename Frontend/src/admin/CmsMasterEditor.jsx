@@ -50,7 +50,66 @@ const ALLOWED_IMAGE_MIMES = [
   'image/vnd.microsoft.icon',
 ];
 
-async function uploadMediaFile(file) {
+async function maybeDownscaleRasterDataUrl(rawDataUrl, fileType, maxDimension) {
+  if (
+    !maxDimension ||
+    !Number.isFinite(maxDimension) ||
+    maxDimension <= 0 ||
+    typeof window === 'undefined' ||
+    typeof document === 'undefined' ||
+    typeof Image === 'undefined'
+  ) {
+    return null;
+  }
+  const lowerType = String(fileType || '').toLowerCase();
+  if (
+    lowerType === 'image/svg+xml' ||
+    lowerType === 'image/x-icon' ||
+    lowerType === 'image/vnd.microsoft.icon'
+  ) {
+    return null;
+  }
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const natW = img.naturalWidth || 0;
+        const natH = img.naturalHeight || 0;
+        if (!natW || !natH) {
+          resolve(null);
+          return;
+        }
+        const size = Math.round(maxDimension);
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+        ctx.clearRect(0, 0, size, size);
+        const scale = Math.min(size / natW, size / natH);
+        const drawW = Math.max(1, Math.round(natW * scale));
+        const drawH = Math.max(1, Math.round(natH * scale));
+        const offsetX = Math.round((size - drawW) / 2);
+        const offsetY = Math.round((size - drawH) / 2);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        const pngOut = canvas.toDataURL('image/png');
+        resolve(pngOut && pngOut.startsWith('data:image/png') ? pngOut : null);
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = rawDataUrl;
+  });
+}
+
+async function uploadMediaFile(file, options = {}) {
   if (!file) {
     throw new Error('No image file selected.');
   }
@@ -61,7 +120,7 @@ async function uploadMediaFile(file) {
     throw new Error('Image exceeds the 12MB size limit. Please choose a smaller image.');
   }
 
-  const dataUrl = await new Promise((resolve, reject) => {
+  let dataUrl = await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
     reader.onerror = () => reject(new Error('Failed to read selected image file.'));
@@ -72,12 +131,21 @@ async function uploadMediaFile(file) {
     throw new Error('Selected file could not be encoded as a valid image.');
   }
 
+  let uploadFilename = file.name;
+  if (options.maxDimension) {
+    const resizedPng = await maybeDownscaleRasterDataUrl(dataUrl, file.type, options.maxDimension);
+    if (resizedPng) {
+      dataUrl = resizedPng;
+      uploadFilename = String(file.name || 'favicon').replace(/\.[a-z0-9]+$/i, '') + '.png';
+    }
+  }
+
   let res;
   try {
     res = await fetch(apiUrl('/api/upload'), {
       method: 'POST',
       headers: adminHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ dataUrl, filename: file.name }),
+      body: JSON.stringify({ dataUrl, filename: uploadFilename }),
     });
   } catch {
     throw new Error('Network error: Unable to reach /api/upload server. Please verify the backend is running.');
@@ -111,6 +179,7 @@ function MediaDropzone({
   aspect = '16/10',
   round = false,
   fallbackInitials = '',
+  maxDimension,
 }) {
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -132,7 +201,7 @@ function MediaDropzone({
     setUploading(true);
     setUploadError(null);
     try {
-      const url = await uploadMediaFile(file);
+      const url = await uploadMediaFile(file, { maxDimension });
       onChange(url);
     } catch (err) {
       setUploadError(err?.message || 'Failed to upload image. Please try again.');
@@ -2203,7 +2272,8 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
               <MediaDropzone
                 label="Favicon URL / Upload Image"
                 alt="Site Favicon"
-                hint="ICO, PNG, or SVG"
+                hint="ICO, PNG, WebP, or SVG (auto-optimized to 128×128)"
+                maxDimension={128}
                 value={cmsData?.settings?.favicon || ''}
                 onChange={url => updateSectionField('settings', 'favicon', url)}
               />
