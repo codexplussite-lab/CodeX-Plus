@@ -325,8 +325,12 @@ export const syncSeoFilesToDisk = async (frontendDistPath: string): Promise<void
     // serves unique <title>, <meta description>, <link rel="canonical">, JSON-LD, and static HTML body for every URL!
     const templatePath = path.join(frontendDistPath, 'index.html');
     const baseTemplateBackup = path.join(frontendDistPath, '_spa_template.html');
-    if (fs.existsSync(templatePath) && !fs.existsSync(baseTemplateBackup)) {
-      fs.copyFileSync(templatePath, baseTemplateBackup);
+    if (fs.existsSync(templatePath)) {
+      const currentIndex = fs.readFileSync(templatePath, 'utf-8');
+      // Refresh backup whenever a fresh Vite build wrote index.html (identified by Vite's static comment)
+      if (!fs.existsSync(baseTemplateBackup) || currentIndex.includes('<!-- Static content for search engines')) {
+        fs.copyFileSync(templatePath, baseTemplateBackup);
+      }
     }
 
     if (fs.existsSync(baseTemplateBackup)) {
@@ -619,7 +623,11 @@ export const renderDynamicSeoHtml = async (
     );
 
   if (staticBodyHtml) {
-    out = out.replace(/<div id="root">[\s\S]*?<\/div>\s*(?=<script)/i, `<div id="root">${staticBodyHtml}</div>\n    `);
+    out = out.replace(/<div id="root">[\s\S]*?<\/script>/i, (match) => {
+      const scriptIdx = match.lastIndexOf('<script');
+      const scriptPart = scriptIdx >= 0 ? match.slice(scriptIdx) : '<script type="module" src="/src/main.jsx"></script>';
+      return `<div id="root">${staticBodyHtml}</div>\n    ${scriptPart}`;
+    });
   }
 
   return { status: 200, html: out };
