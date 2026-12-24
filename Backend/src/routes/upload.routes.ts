@@ -21,6 +21,7 @@ const MIME_EXTENSIONS: Record<string, string> = {
   'image/jpeg': '.jpg',
   'image/jpg': '.jpg',
   'image/webp': '.webp',
+  'image/avif': '.avif',
   'image/gif': '.gif',
   'image/svg+xml': '.svg',
   'image/x-icon': '.ico',
@@ -76,10 +77,10 @@ export const handleMediaUpload = async (req: Request, res: Response): Promise<vo
       return;
     }
 
-    if (buffer.length > 12 * 1024 * 1024) {
+    if (buffer.length > 22 * 1024 * 1024) {
       res.status(413).json({
         success: false,
-        message: 'Image exceeds maximum size limit of 12MB',
+        message: 'Image exceeds maximum size limit of 22MB',
       });
       return;
     }

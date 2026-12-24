@@ -2,6 +2,7 @@ import { useRef, useState, useEffect } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import Visual from '../components/Visual.jsx';
+import AdaptiveMedia from '../components/AdaptiveMedia.jsx';
 import SplitText from '../components/bits/SplitText.jsx';
 import { team as defaultteam } from '../data/content.js';
 import { useCms, useLabels } from '../context/CmsContext.jsx';
@@ -94,7 +95,7 @@ export default function Team() {
                     decoding="async"
                     onError={() => setBrokenImgs(prev => ({ ...prev, [thumbUrl]: true }))}
                     className="roster__thumb"
-                    style={{ objectFit: 'cover' }}
+                    style={{ objectFit: 'cover', objectPosition: 'center 22%' }}
                   />
                 ) : (
                   <Visual seed={i + 7} className="roster__thumb" />
@@ -114,14 +115,11 @@ export default function Team() {
         </ul>
         <div className="roster__portrait" ref={portrait} aria-hidden="true">
           {showHoverImg ? (
-            <img
+            <AdaptiveMedia
               src={hoverUrl}
               alt={team[hover]?.name || ''}
-              loading="lazy"
-              decoding="async"
               onError={() => setBrokenImgs(prev => ({ ...prev, [hoverUrl]: true }))}
               className="visual"
-              style={{ objectFit: 'cover', width: '100%', height: '100%' }}
             />
           ) : (
             <Visual seed={hover + 7} />
@@ -166,7 +164,7 @@ export default function Team() {
                   src={resolveMediaUrl(selected.image)}
                   alt={selected.name}
                   onError={() => setBrokenImgs(prev => ({ ...prev, [resolveMediaUrl(selected.image)]: true }))}
-                  style={{ width: '4.5rem', height: '4.5rem', borderRadius: '1rem', objectFit: 'cover' }}
+                  style={{ width: '4.5rem', height: '4.5rem', borderRadius: '1rem', objectFit: 'cover', objectPosition: 'center 22%' }}
                 />
               ) : (
                 <div style={{ width: '4.5rem', height: '4.5rem', borderRadius: '1rem', overflow: 'hidden' }}>

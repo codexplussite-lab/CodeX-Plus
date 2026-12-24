@@ -76,7 +76,7 @@ export default function About() {
                   decoding="async"
                   onError={() => setAvatarError(true)}
                   className="w-full h-full object-cover rounded-full"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '9999px' }}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 22%', borderRadius: '9999px' }}
                 />
               ) : (
                 <span

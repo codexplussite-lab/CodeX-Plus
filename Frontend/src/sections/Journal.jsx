@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import Visual from '../components/Visual.jsx';
+import AdaptiveMedia from '../components/AdaptiveMedia.jsx';
 import ScrollVelocity from '../components/bits/ScrollVelocity.jsx';
 import AnimatedContent from '../components/bits/AnimatedContent.jsx';
 import SplitText from '../components/bits/SplitText.jsx';
@@ -97,14 +98,11 @@ export default function Journal({ activeSlug = '', onClearRoute }) {
                     >
                       <div className="post__media">
                         {showImg ? (
-                          <img
+                          <AdaptiveMedia
                             src={imgUrl}
                             alt={p.title}
-                            loading="lazy"
-                            decoding="async"
                             onError={() => setBrokenImgs(prev => ({ ...prev, [imgUrl]: true }))}
                             className="visual"
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                           />
                         ) : (
                           <Visual seed={i + 12} />

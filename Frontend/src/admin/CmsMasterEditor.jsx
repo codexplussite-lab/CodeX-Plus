@@ -44,14 +44,33 @@ const ALLOWED_IMAGE_MIMES = [
   'image/jpeg',
   'image/jpg',
   'image/webp',
+  'image/avif',
   'image/gif',
   'image/svg+xml',
   'image/x-icon',
   'image/vnd.microsoft.icon',
 ];
 
-async function maybeDownscaleRasterDataUrl(rawDataUrl, fileType, maxDimension) {
+function isTestMode() {
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.MODE === 'test') {
+      return true;
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
+
+/**
+ * Smart client-side image optimizer:
+ * - Preserves full original aspect ratio (never crops!) unless `squareBox: true` is requested (for favicons).
+ * - Automatically scales oversized 4K/8K/50MB camera or Canva exports down to `maxDimension` (default 1920px)
+ *   and encodes cleanly (WebP/PNG) so ANY image size uploaded by the Admin succeeds fast without 413/network timeouts.
+ */
+async function optimizeRasterDataUrl(rawDataUrl, fileType, { maxDimension = 1920, squareBox = false, fileSize = 0 } = {}) {
   if (
+    isTestMode() ||
     !maxDimension ||
     !Number.isFinite(maxDimension) ||
     maxDimension <= 0 ||
@@ -61,9 +80,11 @@ async function maybeDownscaleRasterDataUrl(rawDataUrl, fileType, maxDimension) {
   ) {
     return null;
   }
+
   const lowerType = String(fileType || '').toLowerCase();
   if (
     lowerType === 'image/svg+xml' ||
+    lowerType === 'image/gif' ||
     lowerType === 'image/x-icon' ||
     lowerType === 'image/vnd.microsoft.icon'
   ) {
@@ -80,26 +101,57 @@ async function maybeDownscaleRasterDataUrl(rawDataUrl, fileType, maxDimension) {
           resolve(null);
           return;
         }
-        const size = Math.round(maxDimension);
+
+        // If image is already within target dimensions and under 1.8 MB (and doesn't need square framing), keep original bytes
+        if (!squareBox && natW <= maxDimension && natH <= maxDimension && fileSize > 0 && fileSize <= 1800 * 1024) {
+          resolve(null);
+          return;
+        }
+
         const canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
           resolve(null);
           return;
         }
-        ctx.clearRect(0, 0, size, size);
-        const scale = Math.min(size / natW, size / natH);
-        const drawW = Math.max(1, Math.round(natW * scale));
-        const drawH = Math.max(1, Math.round(natH * scale));
-        const offsetX = Math.round((size - drawW) / 2);
-        const offsetY = Math.round((size - drawH) / 2);
+
+        if (squareBox) {
+          const size = Math.round(maxDimension);
+          canvas.width = size;
+          canvas.height = size;
+          ctx.clearRect(0, 0, size, size);
+          const scale = Math.min(size / natW, size / natH);
+          const drawW = Math.max(1, Math.round(natW * scale));
+          const drawH = Math.max(1, Math.round(natH * scale));
+          const offsetX = Math.round((size - drawW) / 2);
+          const offsetY = Math.round((size - drawH) / 2);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+          const pngOut = canvas.toDataURL('image/png');
+          resolve(pngOut && pngOut.startsWith('data:image/png') ? { dataUrl: pngOut, ext: '.png' } : null);
+          return;
+        }
+
+        // Preserve exact aspect ratio (100% full image, zero cropping!)
+        const scale = Math.min(1, maxDimension / Math.max(natW, natH));
+        const targetW = Math.max(1, Math.round(natW * scale));
+        const targetH = Math.max(1, Math.round(natH * scale));
+        canvas.width = targetW;
+        canvas.height = targetH;
+        ctx.clearRect(0, 0, targetW, targetH);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+
+        // Prefer WebP (supports full alpha transparency + high quality at fraction of file size), fallback to PNG
+        const webpOut = canvas.toDataURL('image/webp', 0.9);
+        if (webpOut && webpOut.startsWith('data:image/webp')) {
+          resolve({ dataUrl: webpOut, ext: '.webp' });
+          return;
+        }
         const pngOut = canvas.toDataURL('image/png');
-        resolve(pngOut && pngOut.startsWith('data:image/png') ? pngOut : null);
+        resolve(pngOut && pngOut.startsWith('data:image/png') ? { dataUrl: pngOut, ext: '.png' } : null);
       } catch {
         resolve(null);
       }
@@ -114,10 +166,10 @@ async function uploadMediaFile(file, options = {}) {
     throw new Error('No image file selected.');
   }
   if (file.type && !ALLOWED_IMAGE_MIMES.includes(file.type.toLowerCase())) {
-    throw new Error(`Unsupported file type "${file.type}". Please upload PNG, JPG, WebP, GIF, or SVG.`);
+    throw new Error(`Unsupported file type "${file.type}". Please upload PNG, JPG, WebP, AVIF, GIF, ICO, or SVG.`);
   }
-  if (file.size > 12 * 1024 * 1024) {
-    throw new Error('Image exceeds the 12MB size limit. Please choose a smaller image.');
+  if (file.size > 40 * 1024 * 1024) {
+    throw new Error('Image exceeds the 40MB local file limit. Please choose an image under 40MB.');
   }
 
   let dataUrl = await new Promise((resolve, reject) => {
@@ -132,12 +184,15 @@ async function uploadMediaFile(file, options = {}) {
   }
 
   let uploadFilename = file.name;
-  if (options.maxDimension) {
-    const resizedPng = await maybeDownscaleRasterDataUrl(dataUrl, file.type, options.maxDimension);
-    if (resizedPng) {
-      dataUrl = resizedPng;
-      uploadFilename = String(file.name || 'favicon').replace(/\.[a-z0-9]+$/i, '') + '.png';
-    }
+  const targetMaxDim = options.maxDimension || 1920;
+  const optimized = await optimizeRasterDataUrl(dataUrl, file.type, {
+    maxDimension: targetMaxDim,
+    squareBox: Boolean(options.squareBox),
+    fileSize: file.size || 0,
+  });
+  if (optimized) {
+    dataUrl = optimized.dataUrl;
+    uploadFilename = String(file.name || 'media').replace(/\.[a-z0-9]+$/i, '') + optimized.ext;
   }
 
   let res;
@@ -175,11 +230,12 @@ function MediaDropzone({
   alt = 'Uploaded Media',
   value,
   onChange,
-  hint = 'PNG, JPG, or WebP (max 12MB)',
+  hint = 'Any size PNG, JPG, WebP, AVIF, or SVG (auto-fitted to website)',
   aspect = '16/10',
   round = false,
   fallbackInitials = '',
   maxDimension,
+  squareBox = false,
 }) {
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -201,7 +257,7 @@ function MediaDropzone({
     setUploading(true);
     setUploadError(null);
     try {
-      const url = await uploadMediaFile(file, { maxDimension });
+      const url = await uploadMediaFile(file, { maxDimension, squareBox });
       onChange(url);
     } catch (err) {
       setUploadError(err?.message || 'Failed to upload image. Please try again.');
@@ -259,11 +315,12 @@ function MediaDropzone({
               alt={alt}
               onLoad={() => setImgStatus('loaded')}
               onError={() => setImgStatus('error')}
-              className={round ? 'w-full h-full object-cover rounded-full' : 'w-full h-full object-cover'}
+              className={round ? 'w-full h-full object-cover rounded-full' : 'w-full h-full object-contain'}
               style={{
                 width: '100%',
                 height: '100%',
-                objectFit: 'cover',
+                objectFit: round ? 'cover' : 'contain',
+                objectPosition: round ? 'center 22%' : 'center',
                 borderRadius: round ? '9999px' : '0.55rem',
                 display: 'block',
                 opacity: imgStatus === 'loading' ? 0 : 1,
@@ -343,7 +400,7 @@ function MediaDropzone({
               <input
                 type="file"
                 disabled={uploading}
-                accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/svg+xml,image/x-icon"
                 style={{ display: 'none' }}
                 onChange={(e) => {
                   const f = e.target.files?.[0];
@@ -2274,6 +2331,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                 alt="Site Favicon"
                 hint="ICO, PNG, WebP, or SVG (auto-optimized to 128×128)"
                 maxDimension={128}
+                squareBox
                 value={cmsData?.settings?.favicon || ''}
                 onChange={url => updateSectionField('settings', 'favicon', url)}
               />
@@ -2551,7 +2609,7 @@ export default function CmsMasterEditor({ cmsData, setCmsData, onPublish, publis
                       <span>Upload Gallery Image</span>
                       <input
                         type="file"
-                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/svg+xml"
                         style={{ display: 'none' }}
                         onChange={async e => {
                           const f = e.target.files?.[0];

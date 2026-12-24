@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import Visual from '../components/Visual.jsx';
+import AdaptiveMedia from '../components/AdaptiveMedia.jsx';
 import SplitText from '../components/bits/SplitText.jsx';
 import { services as defaultservices } from '../data/content.js';
 import { useCms, useLabels } from '../context/CmsContext.jsx';
@@ -108,14 +109,14 @@ export default function Services({ activeSlug = '' }) {
                           </ul>
                         )}
                         {showMobileImg && (
-                          <div className="service__mobile-media">
-                            <img
+                          <div
+                            className="service__mobile-media"
+                            style={{ width: '100%', borderRadius: '1rem', aspectRatio: '16 / 10', overflow: 'hidden', marginBottom: '1.2rem' }}
+                          >
+                            <AdaptiveMedia
                               src={mobileImgUrl}
                               alt={s.title}
-                              loading="lazy"
-                              decoding="async"
                               onError={() => setBrokenImages(prev => ({ ...prev, [mobileImgUrl]: true }))}
-                              style={{ width: '100%', borderRadius: '1rem', aspectRatio: '16 / 10', objectFit: 'cover', marginBottom: '1.2rem' }}
                             />
                           </div>
                         )}
@@ -138,14 +139,11 @@ export default function Services({ activeSlug = '' }) {
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               >
                 {hasCurrentImg ? (
-                  <img
+                  <AdaptiveMedia
                     src={currentImgUrl}
                     alt={currentService?.title || 'Service preview'}
-                    loading="lazy"
-                    decoding="async"
                     onError={() => setBrokenImages(prev => ({ ...prev, [currentImgUrl]: true }))}
                     className="visual"
-                    style={{ objectFit: 'cover', width: '100%', height: '100%' }}
                   />
                 ) : (
                   <Visual seed={seeds[safeActive % seeds.length]} />

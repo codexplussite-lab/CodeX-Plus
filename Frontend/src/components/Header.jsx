@@ -75,11 +75,16 @@ export default function Header({ ready }) {
             <img
               src={resolveMediaUrl(brand.logoUrl) || '/brand-logo.webp'}
               alt={brandName}
-              width="126"
-              height="36"
               decoding="sync"
               fetchPriority="high"
-              style={{ height: '36px', width: 'auto', objectFit: 'contain' }}
+              style={{
+                height: '38px',
+                width: 'auto',
+                maxWidth: '185px',
+                objectFit: 'contain',
+                objectPosition: 'left center',
+                display: 'block',
+              }}
             />
           </a>
           {headerBadge && (

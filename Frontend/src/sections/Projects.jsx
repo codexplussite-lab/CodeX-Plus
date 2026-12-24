@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ExternalLink, X } from 'lucide-react';
 import Visual from '../components/Visual.jsx';
+import AdaptiveMedia from '../components/AdaptiveMedia.jsx';
 import { smoothScrollToHash } from '../components/Header.jsx';
 import { projects as defaultprojects } from '../data/content.js';
 import { useCms, useLabels } from '../context/CmsContext.jsx';
@@ -156,14 +157,11 @@ export default function Projects({ activeSlug = '', onClearRoute }) {
               <div className="project__media">
                 <div className="project__img">
                   {showImg ? (
-                    <img
+                    <AdaptiveMedia
                       src={imgUrl}
                       alt={p.title}
-                      loading="lazy"
-                      decoding="async"
                       onError={() => setBrokenImgs(prev => ({ ...prev, [imgUrl]: true }))}
                       className="visual"
-                      style={{ objectFit: 'cover', width: '100%', height: '100%' }}
                     />
                   ) : (
                     <Visual seed={i + 2} />
@@ -251,10 +249,10 @@ export default function Projects({ activeSlug = '', onClearRoute }) {
 
               <div style={{ aspectRatio: '16 / 9', width: '100%', overflow: 'hidden', background: '#1F150C' }}>
                 {resolveMediaUrl(selectedProject.image) && !brokenImgs[resolveMediaUrl(selectedProject.image)] ? (
-                  <img
-                    src={resolveMediaUrl(selectedProject.image)}
+                  <AdaptiveMedia
+                    src={selectedProject.image}
                     alt={selectedProject.title}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    onError={() => setBrokenImgs(prev => ({ ...prev, [resolveMediaUrl(selectedProject.image)]: true }))}
                   />
                 ) : (
                   <Visual seed={selectedProject.seed || 2} />

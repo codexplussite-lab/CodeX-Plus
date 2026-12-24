@@ -64,10 +64,10 @@ export const createApp = (): Application => {
     })
   );
 
-  // Request parsing (15mb strictly for /api/upload & /api/cms; 256kb for public endpoints)
-  app.use('/api/upload', express.json({ limit: '16mb' }));
-  app.use('/api/uploads', express.json({ limit: '16mb' }));
-  app.use('/api/cms', express.json({ limit: '16mb' }));
+  // Request parsing (30mb strictly for /api/upload & /api/cms; 256kb for public endpoints)
+  app.use('/api/upload', express.json({ limit: '30mb' }));
+  app.use('/api/uploads', express.json({ limit: '30mb' }));
+  app.use('/api/cms', express.json({ limit: '30mb' }));
   app.use(express.json({ limit: '256kb' }));
   app.use(express.urlencoded({ extended: true, limit: '256kb' }));
 
