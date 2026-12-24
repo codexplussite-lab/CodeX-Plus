@@ -417,9 +417,37 @@ class StorageEngine {
       for (const p of projList) {
         if (!p || typeof p !== 'object') continue;
         const key = String(p.title || '').trim().toLowerCase();
+        const projUrlLower = String(p.url || p.link || '').trim().toLowerCase();
+        const img = String(p.image || '');
+
+        // Upgrade Coconut Grove Sable if still pointing to the old /assets/p3-img-2.webp Edvard Munch template placeholder
+        if (
+          (key.includes('coconut grove') || projUrlLower.includes('coconut-grove-sable')) &&
+          (!img || img.startsWith('/assets/p3-img-'))
+        ) {
+          p.image = '/images/showcase/work-coconut-grove.webp';
+          changed = true;
+        }
+
+        // Clean generic HTML <title> placeholders ("Welcome", "Home") from live auto-fetched projects
+        if ((key === 'welcome' || key === 'home') && p.client && String(p.client).trim().length >= 3) {
+          const cleanClient = String(p.client).trim();
+          if (cleanClient.toLowerCase() !== 'welcome' && cleanClient.toLowerCase() !== 'home') {
+            p.title = cleanClient;
+            changed = true;
+          }
+        } else if (key === 'welcome' && projUrlLower.includes('alhadico')) {
+          p.title = 'Al-Hadi & Co.';
+          p.client = 'Al-Hadi & Co.';
+          changed = true;
+        } else if (key === 'home' && projUrlLower.includes('coherenthis')) {
+          p.title = 'Coherent HIS';
+          p.client = 'Coherent Healthcare';
+          changed = true;
+        }
+
         const up = projectUpgradeMap[key];
         if (!up) continue;
-        const img = String(p.image || '');
         const isLegacyProjImg =
           !img ||
           img.startsWith('/assets/p3-img-') ||

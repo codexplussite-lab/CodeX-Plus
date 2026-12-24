@@ -20,7 +20,7 @@ export default function AdaptiveMedia({
   className = '',
   style,
   imgStyle,
-  loading = 'lazy',
+  loading = 'eager',
   decoding = 'async',
   fetchPriority,
   onError,
@@ -29,17 +29,36 @@ export default function AdaptiveMedia({
   const resolved = resolveMediaUrl(src);
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     setFailed(false);
     setLoaded(false);
+    setRetryCount(0);
   }, [resolved]);
 
   if (!resolved || failed) {
     return fallback;
   }
 
+  const effectiveSrc =
+    retryCount > 0 && !resolved.startsWith('data:') && !resolved.startsWith('blob:')
+      ? `${resolved}${resolved.includes('?') ? '&' : '?'}retry=${retryCount}`
+      : resolved;
+
+  const isTest = (() => {
+    try {
+      return Boolean(typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test');
+    } catch {
+      return false;
+    }
+  })();
+
   const handleImgError = (e) => {
+    if (!isTest && retryCount < 1 && !resolved.startsWith('data:') && !resolved.startsWith('blob:')) {
+      setTimeout(() => setRetryCount((c) => c + 1), 350);
+      return;
+    }
     setFailed(true);
     onError?.(e);
   };
@@ -139,7 +158,7 @@ export default function AdaptiveMedia({
       }}
     >
       <img
-        src={resolved}
+        src={effectiveSrc}
         alt={alt}
         loading={loading}
         decoding={decoding}

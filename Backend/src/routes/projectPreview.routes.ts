@@ -175,6 +175,8 @@ export function extractHtmlMetadata(html: string, pageUrl: URL) {
     .map((s) => s.trim())
     .filter(Boolean);
 
+  const GENERIC_PAGE_TITLES = new Set(['home', 'welcome', 'index', 'homepage', 'untitled', 'main']);
+
   let siteName =
     metaMap['og:site_name'] ||
     metaMap['application-name'] ||
@@ -182,19 +184,29 @@ export function extractHtmlMetadata(html: string, pageUrl: URL) {
     metaMap['publisher'] ||
     '';
 
-  if (!siteName && titleParts.length >= 2) {
-    const first = titleParts[0];
-    const last = titleParts[titleParts.length - 1];
+  if (siteName && GENERIC_PAGE_TITLES.has(siteName.trim().toLowerCase())) {
+    siteName = '';
+  }
+
+  const nonGenericParts = titleParts.filter((p) => !GENERIC_PAGE_TITLES.has(p.toLowerCase()));
+
+  if (!siteName && nonGenericParts.length >= 2) {
+    const first = nonGenericParts[0];
+    const last = nonGenericParts[nonGenericParts.length - 1];
     siteName = first.length <= 34 ? first : last.length <= 34 ? last : hostBrand;
   }
   if (!siteName) {
     siteName = hostBrand;
   }
 
-  const projectTitle =
-    titleParts.length >= 2 && titleParts[0].length >= 3 && titleParts[0].length <= 55
-      ? titleParts[0]
-      : siteName || rawTitle.slice(0, 65);
+  const candidateTitle =
+    nonGenericParts.length >= 1 && nonGenericParts[0].length >= 3 && nonGenericParts[0].length <= 55
+      ? nonGenericParts[0]
+      : siteName || hostBrand;
+
+  const projectTitle = GENERIC_PAGE_TITLES.has(candidateTitle.trim().toLowerCase())
+    ? hostBrand
+    : candidateTitle;
 
   const taglinePart =
     titleParts.length >= 2
@@ -356,6 +368,7 @@ async function fetchValidImageBuffer(imageUrl: string): Promise<{ buffer: Buffer
 }
 
 async function captureLiveWebsiteScreenshot(targetUrl: string): Promise<{ buffer: Buffer; mimeType: string; ext: string } | null> {
+  // Primary: Microlink headless Chromium viewport capture
   try {
     const apiEndpoint = `https://api.microlink.io/?url=${encodeURIComponent(targetUrl)}&screenshot=true&meta=false&viewport.width=1440&viewport.height=1080`;
     const controller = new AbortController();
@@ -365,16 +378,33 @@ async function captureLiveWebsiteScreenshot(targetUrl: string): Promise<{ buffer
       headers: { Accept: 'application/json' },
     });
     clearTimeout(timer);
-    if (!res.ok) return null;
-
-    const json = (await res.json()) as { status?: string; data?: { screenshot?: { url?: string } } };
-    const shotUrl = json?.data?.screenshot?.url;
-    if (!shotUrl || typeof shotUrl !== 'string') return null;
-
-    return await fetchValidImageBuffer(shotUrl);
+    if (res.ok) {
+      const json = (await res.json()) as { status?: string; data?: { screenshot?: { url?: string } } };
+      const shotUrl = json?.data?.screenshot?.url;
+      if (shotUrl && typeof shotUrl === 'string') {
+        const media = await fetchValidImageBuffer(shotUrl);
+        if (media) return media;
+      }
+    }
   } catch {
-    return null;
+    // continue to secondary screenshot fallback
   }
+
+  // Secondary fallback (when Microlink hits burst quota during rapid bulk pastes): WordPress mShots headless Chromium capture
+  try {
+    const mshotUrl = `https://s.wordpress.com/mshots/v1/${encodeURIComponent(targetUrl)}?w=1280&h=960`;
+    // mShots generates on first hit (returns 307 to placeholder GIF) and serves real JPEG within ~3.5s
+    await fetch(mshotUrl, { redirect: 'manual' }).catch(() => null);
+    await new Promise((r) => setTimeout(r, 3800));
+    const shot = await fetchValidImageBuffer(mshotUrl);
+    if (shot && shot.mimeType !== 'image/gif') {
+      return shot;
+    }
+  } catch {
+    // ignore
+  }
+
+  return null;
 }
 
 // POST /api/project-preview - Auto-fetch live website metadata & screenshot/cover image for Admin Portfolio
