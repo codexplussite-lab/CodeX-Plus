@@ -47,6 +47,22 @@ export default function Services({ activeSlug = '' }) {
     }
   }, [services.length, active]);
 
+  // Warm browser image cache in idle background so switching services or scrolling into section is 0ms instant!
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof Image === 'undefined') return undefined;
+    const timer = setTimeout(() => {
+      services.forEach((s) => {
+        const u = resolveMediaUrl(s?.image);
+        if (u) {
+          const pre = new Image();
+          pre.decoding = 'async';
+          pre.src = u;
+        }
+      });
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [services]);
+
   if (services.length === 0) return null;
 
   return (
@@ -142,6 +158,8 @@ export default function Services({ activeSlug = '' }) {
                   <AdaptiveMedia
                     src={currentImgUrl}
                     alt={currentService?.title || 'Service preview'}
+                    loading="eager"
+                    fetchPriority="high"
                     onError={() => setBrokenImages(prev => ({ ...prev, [currentImgUrl]: true }))}
                     className="visual"
                   />

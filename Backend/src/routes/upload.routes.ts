@@ -4,6 +4,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { storage } from '../db/storage';
 import { requireAdmin } from '../security/adminAuth';
+import { optimizeMediaBuffer } from '../utils/imageOptimizer';
 
 const router = Router();
 
@@ -96,17 +97,22 @@ export const handleMediaUpload = async (req: Request, res: Response): Promise<vo
           .slice(0, 40)
       : 'media';
 
-    const uniqueSuffix = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
-    const storedName = `${safeBase || 'media'}-${uniqueSuffix}${ext}`;
+    const optimized = await optimizeMediaBuffer(buffer, mimeType, {
+      maxDimension: 1280,
+      quality: 82,
+    });
 
-    await storage.saveMedia(storedName, mimeType, buffer, UPLOADS_DIR);
+    const uniqueSuffix = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+    const storedName = `${safeBase || 'media'}-${uniqueSuffix}${optimized.ext}`;
+
+    await storage.saveMedia(storedName, optimized.mimeType, optimized.buffer, UPLOADS_DIR);
 
     res.status(200).json({
       success: true,
       url: `/api/uploads/view?f=${encodeURIComponent(storedName)}`,
       filename: storedName,
-      mimeType,
-      size: buffer.length,
+      mimeType: optimized.mimeType,
+      size: optimized.buffer.length,
     });
   } catch (err) {
     console.error('[Upload Error]', err);

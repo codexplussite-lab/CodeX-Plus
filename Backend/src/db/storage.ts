@@ -20,6 +20,7 @@ import {
   pgGetMediaUpload,
 } from './postgres';
 import crypto from 'crypto';
+import { optimizeMediaBuffer } from '../utils/imageOptimizer';
 
 interface DatabaseSchema {
   inquiries: ContactInquiry[];
@@ -33,6 +34,21 @@ const DB_FILE = path.join(DB_DIR, 'db.json');
 
 class StorageEngine {
   private data: DatabaseSchema;
+  private cmsCache: { data: Record<string, unknown>; expiresAt: number } | null = null;
+  private mediaRamCache = new Map<string, { mimeType: string; data: Buffer }>();
+  private static readonly CMS_CACHE_TTL_MS = 60_000;
+  private static readonly MAX_MEDIA_RAM_ENTRIES = 80;
+
+  private putMediaRamCache(filename: string, entry: { mimeType: string; data: Buffer }): void {
+    if (entry.data.length > 4 * 1024 * 1024) return;
+    if (this.mediaRamCache.has(filename)) {
+      this.mediaRamCache.delete(filename);
+    } else if (this.mediaRamCache.size >= StorageEngine.MAX_MEDIA_RAM_ENTRIES) {
+      const oldestKey = this.mediaRamCache.keys().next().value;
+      if (oldestKey) this.mediaRamCache.delete(oldestKey);
+    }
+    this.mediaRamCache.set(filename, entry);
+  }
 
   constructor() {
     this.ensureDatabase();
@@ -445,7 +461,155 @@ class StorageEngine {
     return { content: c, changed };
   }
 
+  private extractUploadFilenameFromUrl(rawUrl: unknown): string {
+    if (typeof rawUrl !== 'string') return '';
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return '';
+    if (trimmed.includes('view?f=')) {
+      return path.basename(decodeURIComponent(trimmed.split('view?f=')[1].split('&')[0]));
+    }
+    if (trimmed.includes('uploads/')) {
+      return path.basename(decodeURIComponent(trimmed.split('uploads/')[1].split('?')[0]));
+    }
+    return '';
+  }
+
+  /**
+   * Automatically shrinks any oversized (> 180 KB) uploaded PNG/JPG/WebP assets referenced in live CMS
+   * (such as 6.3 MB raw Microlink PNG screenshots or 1 MB 2000x2000 favicons) into crisp < 90 KB WebP files!
+   */
+  private async optimizeReferencedCmsUploads(
+    raw: Record<string, any>,
+    uploadsDir: string
+  ): Promise<{ content: Record<string, any>; changed: boolean }> {
+    let changed = false;
+    const c = JSON.parse(JSON.stringify(raw)) as Record<string, any>;
+
+    const maybeShrinkUrl = async (
+      urlVal: unknown,
+      opts: { maxDimension: number; quality: number; squareBox?: boolean; thresholdBytes: number }
+    ): Promise<string | null> => {
+      const fname = this.extractUploadFilenameFromUrl(urlVal);
+      if (!fname || fname.includes('-opt.webp')) return null;
+      const media = await this.getMedia(fname, uploadsDir);
+      if (!media || media.data.length <= opts.thresholdBytes) return null;
+
+      const optimized = await optimizeMediaBuffer(media.data, media.mimeType, {
+        maxDimension: opts.maxDimension,
+        quality: opts.quality,
+        forceWebp: true,
+        squareBox: opts.squareBox,
+      });
+      if (!optimized.optimized || optimized.buffer.length >= media.data.length * 0.85) {
+        return null;
+      }
+
+      const baseNoExt = path.basename(fname, path.extname(fname)).slice(0, 48);
+      const newName = `${baseNoExt}-opt.webp`;
+      await this.saveMedia(newName, optimized.mimeType, optimized.buffer, uploadsDir);
+      console.log(
+        `[Media Optimizer] Shrunk ${fname} (${Math.round(media.data.length / 1024)} KB) -> ${newName} (${Math.round(
+          optimized.buffer.length / 1024
+        )} KB)`
+      );
+      return `/api/uploads/view?f=${encodeURIComponent(newName)}`;
+    };
+
+    // Favicon: shrink 2000x2000 ~1 MB upload down to crisp 128x128 (~4 KB)
+    if (c.settings?.favicon) {
+      const nextFav = await maybeShrinkUrl(c.settings.favicon, {
+        maxDimension: 128,
+        quality: 88,
+        squareBox: true,
+        thresholdBytes: 40 * 1024,
+      });
+      if (nextFav) {
+        c.settings.favicon = nextFav;
+        changed = true;
+      }
+    }
+
+    // Brand logo
+    if (c.brand?.logoUrl) {
+      const nextLogo = await maybeShrinkUrl(c.brand.logoUrl, {
+        maxDimension: 480,
+        quality: 88,
+        thresholdBytes: 80 * 1024,
+      });
+      if (nextLogo) {
+        c.brand.logoUrl = nextLogo;
+        changed = true;
+      }
+    }
+
+    // Founder avatar
+    const founderAv = c.about?.founder?.avatar || c.about?.founderImage;
+    if (founderAv) {
+      const nextAv = await maybeShrinkUrl(founderAv, {
+        maxDimension: 400,
+        quality: 84,
+        thresholdBytes: 90 * 1024,
+      });
+      if (nextAv) {
+        if (c.about.founder) c.about.founder.avatar = nextAv;
+        c.about.founderImage = nextAv;
+        changed = true;
+      }
+    }
+
+    // Collections: services, projects, team, testimonials, posts (+ gallery)
+    const shrinkCollectionField = async (list: unknown, field: string, maxDimension = 1200) => {
+      const arr = Array.isArray(list)
+        ? list
+        : list && typeof list === 'object' && Array.isArray((list as any).items)
+          ? (list as any).items
+          : list && typeof list === 'object' && Array.isArray((list as any).members)
+            ? (list as any).members
+            : null;
+      if (!arr) return;
+      for (const item of arr) {
+        if (!item || typeof item !== 'object') continue;
+        if (item[field]) {
+          const nextUrl = await maybeShrinkUrl(item[field], {
+            maxDimension,
+            quality: 80,
+            thresholdBytes: 180 * 1024,
+          });
+          if (nextUrl) {
+            item[field] = nextUrl;
+            changed = true;
+          }
+        }
+        if (Array.isArray(item.gallery)) {
+          for (let i = 0; i < item.gallery.length; i++) {
+            const gNext = await maybeShrinkUrl(item.gallery[i], {
+              maxDimension: 1200,
+              quality: 80,
+              thresholdBytes: 180 * 1024,
+            });
+            if (gNext) {
+              item.gallery[i] = gNext;
+              changed = true;
+            }
+          }
+        }
+      }
+    };
+
+    await shrinkCollectionField(c.services, 'image', 1200);
+    await shrinkCollectionField(c.projects, 'image', 1200);
+    await shrinkCollectionField(c.team, 'image', 720);
+    await shrinkCollectionField(c.testimonials, 'avatar', 320);
+    await shrinkCollectionField(c.posts, 'image', 1200);
+
+    return { content: c, changed };
+  }
+
   public async getCmsContent(): Promise<Record<string, unknown> | null> {
+    if (this.cmsCache && Date.now() < this.cmsCache.expiresAt) {
+      return this.cmsCache.data;
+    }
+
     let content: Record<string, unknown> | null = null;
     if (isPostgresConnected()) {
       try {
@@ -471,13 +635,21 @@ class StorageEngine {
           ? extracted.value
           : content) as Record<string, any>;
         const sanitized = this.sanitizeLegacyCmsAssets(working);
-        if (extracted.changed || sanitized.changed) {
-          content = await this.updateCmsContent(sanitized.content);
-          console.log('[CMS] Upgraded legacy stock/broken CMS assets & optimized buyer conversion fields.');
+        const optimizedRefs = await this.optimizeReferencedCmsUploads(sanitized.content, uploadsDir);
+        if (extracted.changed || sanitized.changed || optimizedRefs.changed) {
+          content = await this.updateCmsContent(optimizedRefs.content);
+          console.log('[CMS] Upgraded & WebP-compressed oversized CMS media assets.');
         }
       } catch (err) {
         console.warn('[CMS] Migration skipped:', err);
       }
+    }
+
+    if (content) {
+      this.cmsCache = {
+        data: content,
+        expiresAt: Date.now() + StorageEngine.CMS_CACHE_TTL_MS,
+      };
     }
 
     return content;
@@ -490,13 +662,22 @@ class StorageEngine {
 
     if (isPostgresConnected()) {
       try {
-        return await pgUpdateCmsContent(cleanContent);
+        const saved = await pgUpdateCmsContent(cleanContent);
+        this.cmsCache = {
+          data: saved,
+          expiresAt: Date.now() + StorageEngine.CMS_CACHE_TTL_MS,
+        };
+        return saved;
       } catch (err) {
         console.error('[PostgreSQL Error: updateCmsContent] falling back to disk:', err);
       }
     }
     this.data.cmsContent = cleanContent;
     this.flushToDisk();
+    this.cmsCache = {
+      data: this.data.cmsContent,
+      expiresAt: Date.now() + StorageEngine.CMS_CACHE_TTL_MS,
+    };
     return this.data.cmsContent;
   }
 
@@ -555,17 +736,20 @@ class StorageEngine {
     return false;
   }
 
-  // --- Media Uploads (PostgreSQL + Disk Dual Persistence) ---
+  // --- Media Uploads (RAM Cache + Disk + PostgreSQL Triple-Tier Persistence) ---
   public async saveMedia(
     filename: string,
     mimeType: string,
     buffer: Buffer,
     uploadsDir: string
   ): Promise<void> {
+    const safeName = path.basename(filename);
+    this.putMediaRamCache(safeName, { mimeType, data: buffer });
+
     if (!fs.existsSync(uploadsDir)) {
       fs.mkdirSync(uploadsDir, { recursive: true });
     }
-    const filePath = path.join(uploadsDir, filename);
+    const filePath = path.join(uploadsDir, safeName);
     try {
       fs.writeFileSync(filePath, buffer);
     } catch (err) {
@@ -574,7 +758,7 @@ class StorageEngine {
 
     if (isPostgresConnected()) {
       try {
-        await pgSaveMediaUpload(filename, mimeType, buffer);
+        await pgSaveMediaUpload(safeName, mimeType, buffer);
       } catch (err) {
         console.error('[PostgreSQL Error: saveMedia] continuing with disk copy:', err);
       }
@@ -586,6 +770,11 @@ class StorageEngine {
     uploadsDir: string
   ): Promise<{ mimeType: string; data: Buffer } | null> {
     const safeName = path.basename(filename);
+    const ramHit = this.mediaRamCache.get(safeName);
+    if (ramHit) {
+      return ramHit;
+    }
+
     const filePath = path.join(uploadsDir, safeName);
 
     const extMimeMap: Record<string, string> = {
@@ -593,6 +782,7 @@ class StorageEngine {
       '.jpg': 'image/jpeg',
       '.jpeg': 'image/jpeg',
       '.webp': 'image/webp',
+      '.avif': 'image/avif',
       '.gif': 'image/gif',
       '.svg': 'image/svg+xml',
       '.ico': 'image/x-icon',
@@ -602,10 +792,12 @@ class StorageEngine {
       try {
         const data = fs.readFileSync(filePath);
         const ext = path.extname(safeName).toLowerCase();
-        return {
+        const entry = {
           mimeType: extMimeMap[ext] || 'application/octet-stream',
           data,
         };
+        this.putMediaRamCache(safeName, entry);
+        return entry;
       } catch (err) {
         console.warn('[Storage: getMedia] Failed reading disk file, checking PostgreSQL:', err);
       }
@@ -615,6 +807,7 @@ class StorageEngine {
       try {
         const dbRecord = await pgGetMediaUpload(safeName);
         if (dbRecord) {
+          this.putMediaRamCache(safeName, dbRecord);
           // Warm local disk cache if writable
           try {
             if (!fs.existsSync(uploadsDir)) {

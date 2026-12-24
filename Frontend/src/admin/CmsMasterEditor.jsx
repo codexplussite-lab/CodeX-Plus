@@ -145,7 +145,7 @@ async function optimizeRasterDataUrl(rawDataUrl, fileType, { maxDimension = 1920
         ctx.drawImage(img, 0, 0, targetW, targetH);
 
         // Prefer WebP (supports full alpha transparency + high quality at fraction of file size), fallback to PNG
-        const webpOut = canvas.toDataURL('image/webp', 0.9);
+        const webpOut = canvas.toDataURL('image/webp', 0.82);
         if (webpOut && webpOut.startsWith('data:image/webp')) {
           resolve({ dataUrl: webpOut, ext: '.webp' });
           return;
@@ -184,11 +184,11 @@ async function uploadMediaFile(file, options = {}) {
   }
 
   let uploadFilename = file.name;
-  const targetMaxDim = options.maxDimension || 1920;
+  const targetMaxDim = options.maxDimension || 1280;
   const optimized = await optimizeRasterDataUrl(dataUrl, file.type, {
     maxDimension: targetMaxDim,
     squareBox: Boolean(options.squareBox),
-    fileSize: file.size || 0,
+    fileSize: 0, // always run client-side WebP optimization so uploads stay < 90 KB
   });
   if (optimized) {
     dataUrl = optimized.dataUrl;

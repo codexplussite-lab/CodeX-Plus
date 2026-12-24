@@ -28,9 +28,11 @@ export default function AdaptiveMedia({
 }) {
   const resolved = resolveMediaUrl(src);
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     setFailed(false);
+    setLoaded(false);
   }, [resolved]);
 
   if (!resolved || failed) {
@@ -40,6 +42,11 @@ export default function AdaptiveMedia({
   const handleImgError = (e) => {
     setFailed(true);
     onError?.(e);
+  };
+
+  const handleImgLoad = (e) => {
+    setLoaded(true);
+    onLoad?.(e);
   };
 
   if (variant === 'logo') {
@@ -127,7 +134,7 @@ export default function AdaptiveMedia({
         width: '100%',
         height: '100%',
         overflow: 'hidden',
-        background: '#140e09',
+        background: 'linear-gradient(135deg, #21160c 0%, #130c07 55%, #1c1209 100%)',
         ...style,
       }}
     >
@@ -137,7 +144,7 @@ export default function AdaptiveMedia({
         loading={loading}
         decoding={decoding}
         fetchPriority={fetchPriority}
-        onLoad={onLoad}
+        onLoad={handleImgLoad}
         onError={handleImgError}
         style={{
           width: '100%',
@@ -145,6 +152,8 @@ export default function AdaptiveMedia({
           objectFit: effectiveCardFit,
           objectPosition: position || 'center',
           display: 'block',
+          opacity: loaded ? 1 : 0.92,
+          transition: 'opacity 0.18s ease',
           ...imgStyle,
         }}
       />

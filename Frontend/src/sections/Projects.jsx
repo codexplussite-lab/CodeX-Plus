@@ -160,6 +160,8 @@ export default function Projects({ activeSlug = '', onClearRoute }) {
                     <AdaptiveMedia
                       src={imgUrl}
                       alt={p.title}
+                      loading={i < 3 ? 'eager' : 'lazy'}
+                      fetchPriority={i === 0 ? 'high' : undefined}
                       onError={() => setBrokenImgs(prev => ({ ...prev, [imgUrl]: true }))}
                       className="visual"
                     />

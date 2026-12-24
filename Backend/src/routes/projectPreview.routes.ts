@@ -5,6 +5,7 @@ import crypto from 'crypto';
 import { requireAdmin } from '../security/adminAuth';
 import { storage } from '../db/storage';
 import { UPLOADS_DIR } from './upload.routes';
+import { optimizeMediaBuffer } from '../utils/imageOptimizer';
 
 const router = Router();
 
@@ -424,13 +425,18 @@ router.post('/', requireAdmin, async (req: Request, res: Response): Promise<void
 
     let savedImageUrl = '';
     if (resolvedMedia) {
+      const optimized = await optimizeMediaBuffer(resolvedMedia.buffer, resolvedMedia.mimeType, {
+        maxDimension: 1200,
+        quality: 80,
+        forceWebp: true,
+      });
       const slugHost = safeUrl.hostname
         .replace(/^www\./i, '')
         .replace(/[^a-zA-Z0-9_-]/g, '-')
         .replace(/-+/g, '-')
         .slice(0, 32);
-      const storedName = `project-${slugHost || 'site'}-${Date.now()}-${crypto.randomBytes(3).toString('hex')}${resolvedMedia.ext}`;
-      await storage.saveMedia(storedName, resolvedMedia.mimeType, resolvedMedia.buffer, UPLOADS_DIR);
+      const storedName = `project-${slugHost || 'site'}-${Date.now()}-${crypto.randomBytes(3).toString('hex')}${optimized.ext}`;
+      await storage.saveMedia(storedName, optimized.mimeType, optimized.buffer, UPLOADS_DIR);
       savedImageUrl = `/api/uploads/view?f=${encodeURIComponent(storedName)}`;
     }
 
