@@ -216,14 +216,24 @@ export default function Footer() {
                 className="footer__social-btn"
                 title="CODEXplus Verified on TechBehemoths"
               >
-                <img
-                  src="https://cdn.techbehemoths.com/public/static/validation/tb-verified-logo.svg"
-                  alt="TechBehemoths Verification"
-                  loading="lazy"
-                  decoding="async"
-                  style={{ height: '16px', width: 'auto' }}
-                />
-                <span>TechBehemoths Listed</span>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    padding: '2px 7px',
+                    borderRadius: '999px',
+                    background: '#f8fafc',
+                  }}
+                >
+                  <img
+                    src="https://cdn.techbehemoths.com/public/static/validation/tb-verified-logo.svg"
+                    alt="TechBehemoths Verification"
+                    loading="lazy"
+                    decoding="async"
+                    style={{ height: '14px', width: 'auto' }}
+                  />
+                </span>
+                <span>Verified Agency</span>
               </a>
             </div>
           </div>
@@ -261,11 +271,6 @@ export default function Footer() {
                   </a>
                 </li>
               )}
-              <li>
-                <a href="#admin" onClick={openAdmin} style={{ color: 'var(--muted)', fontSize: '0.88rem' }}>
-                  Admin Portal ↗
-                </a>
-              </li>
             </ul>
           </nav>
           <div>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { ArrowRight, MessageCircle, ShieldCheck } from 'lucide-react';
 import SplitText from '../components/bits/SplitText.jsx';
 import { faqs as defaultFaqs } from '../data/content.js';
 import { useCms, useLabels } from '../context/CmsContext';
@@ -17,6 +18,15 @@ export default function Faq() {
       : []
   ).filter(f => f && f.q);
 
+  const rawServices = Array.isArray(content?.services)
+    ? content.services
+    : Array.isArray(content?.services?.items)
+      ? content.services.items
+      : [];
+  const serviceOptions = rawServices
+    .map(s => (s && s.title ? String(s.title).trim() : ''))
+    .filter(Boolean);
+
   const [open, setOpen] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
@@ -31,6 +41,8 @@ export default function Faq() {
     const formData = new FormData(form);
     const name = String(formData.get('name') || '').trim();
     const email = String(formData.get('email') || '').trim();
+    const phone = String(formData.get('phone') || '').trim();
+    const selectedService = String(formData.get('service') || L.faqFormService || 'Project Consultation').trim();
     const details = String(formData.get('details') || '').trim();
     const honeypot = String(formData.get('website') || '').trim();
 
@@ -45,6 +57,8 @@ export default function Faq() {
       return;
     }
 
+    const combinedMessage = phone ? `[Phone/WhatsApp: ${phone}]\n${details}` : details;
+
     try {
       const res = await fetch(apiUrl('/api/contact'), {
         method: 'POST',
@@ -52,9 +66,9 @@ export default function Faq() {
         body: JSON.stringify({
           name,
           email,
-          message: details,
-          service: L.faqFormService || 'Project Consultation',
-          company: 'Website Inquiry',
+          message: combinedMessage,
+          service: selectedService,
+          company: phone || 'Website Inquiry',
           honeypot,
         }),
       });
@@ -78,6 +92,10 @@ export default function Faq() {
   };
 
   const replyText = (brand.slaResponse && String(brand.slaResponse).trim()) || 'We reply within 1 hour on business days';
+  const cleanDigits = String(brand.whatsapp || brand.phone || '+923253315524').replace(/\D/g, '');
+  const whatsappQuickUrl = cleanDigits.length >= 10
+    ? `https://wa.me/${cleanDigits}?text=${encodeURIComponent('Hi CODEXplus! I want to discuss a project.')}`
+    : '';
 
   return (
     <section className="faq section" id="faq">
@@ -122,17 +140,30 @@ export default function Faq() {
           <h3 id="form-title">{L.faqFormTitle}</h3>
           {sent ? (
             <div>
-              <p className="faq__thanks" role="status">
-                Thanks. We’ve got your details and will be in touch shortly.
+              <p className="faq__thanks" role="status" style={{ fontWeight: 600, color: 'var(--c-cream)' }}>
+                Thanks! Our senior engineering team received your brief and will reply within 1 business hour.
               </p>
-              <button
-                type="button"
-                className="btn btn--light"
-                style={{ marginTop: '1rem' }}
-                onClick={() => setSent(false)}
-              >
-                Send another inquiry
-              </button>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1.1rem' }}>
+                {whatsappQuickUrl && (
+                  <a
+                    href={whatsappQuickUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn"
+                    style={{ background: 'var(--c-cream)', color: '#110b06', fontWeight: 700 }}
+                  >
+                    <MessageCircle size={16} aria-hidden="true" />
+                    <span>Ping Us on WhatsApp Now</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  className="btn btn--light"
+                  onClick={() => setSent(false)}
+                >
+                  Send another inquiry
+                </button>
+              </div>
             </div>
           ) : (
             <form onSubmit={submit}>
@@ -149,21 +180,88 @@ export default function Faq() {
                 <input name="name" required minLength={2} placeholder="Your full name" autoComplete="name" disabled={submitting} />
               </label>
               <label>
-                Email
+                Work Email
                 <input name="email" type="email" required placeholder="you@company.com" autoComplete="email" disabled={submitting} />
               </label>
               <label>
+                WhatsApp / Phone (Optional — for faster reply)
+                <input name="phone" type="tel" placeholder="+92 300 0000000 or +1 ..." autoComplete="tel" disabled={submitting} />
+              </label>
+              {serviceOptions.length > 0 && (
+                <label>
+                  What do you need help with?
+                  <select
+                    name="service"
+                    defaultValue={serviceOptions[0]}
+                    disabled={submitting}
+                    style={{
+                      background: '#140e09',
+                      color: 'var(--ink)',
+                      border: '1px solid var(--line-light)',
+                      borderRadius: '0.6rem',
+                      padding: '0.6rem 0.75rem',
+                      marginTop: '0.2rem',
+                    }}
+                  >
+                    {serviceOptions.map(opt => (
+                      <option key={opt} value={opt} style={{ background: '#140e09', color: '#E1DCC9' }}>
+                        {opt}
+                      </option>
+                    ))}
+                    <option value="24-Hour Emergency Bug Fix / Rescue" style={{ background: '#140e09', color: '#E1DCC9' }}>
+                      24-Hour Emergency Bug Fix / Rescue
+                    </option>
+                    <option value="Custom Project / Full-Stack Build" style={{ background: '#140e09', color: '#E1DCC9' }}>
+                      Custom Project / Full-Stack Build
+                    </option>
+                  </select>
+                </label>
+              )}
+              <label>
                 What are you building?
-                <textarea name="details" rows={3} required minLength={5} placeholder="Tell us about your app, website, AI workflow, or timeline..." disabled={submitting} />
+                <textarea name="details" rows={3} required minLength={5} placeholder="Briefly share your goals, features, or timeline..." disabled={submitting} />
               </label>
               {error && (
                 <p role="alert" style={{ color: '#ff8566', fontSize: '0.88rem', marginTop: '0.35rem', fontWeight: 500 }}>
                   {error}
                 </p>
               )}
-              <button className="btn btn--light" type="submit" disabled={submitting}>
-                {submitting ? L.faqFormSending : L.faqFormButton}
-              </button>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem', marginTop: '0.5rem' }}>
+                <button
+                  className="btn"
+                  type="submit"
+                  disabled={submitting}
+                  style={{
+                    background: 'var(--c-cream)',
+                    color: '#110b06',
+                    fontWeight: 800,
+                    padding: '0.85rem 1.5rem',
+                    border: 0,
+                  }}
+                >
+                  <span>{submitting ? L.faqFormSending : L.faqFormButton}</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+
+                {whatsappQuickUrl && (
+                  <a
+                    href={whatsappQuickUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn--light"
+                    style={{ fontSize: '0.88rem', padding: '0.8rem 1.15rem' }}
+                  >
+                    <MessageCircle size={15} aria-hidden="true" />
+                    <span>Or WhatsApp Directly</span>
+                  </a>
+                )}
+              </div>
+
+              <p style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: 'var(--muted)', marginTop: '0.35rem' }}>
+                <ShieldCheck size={14} aria-hidden="true" />
+                <span>Protected by mutual NDA • Free technical roadmap &amp; fixed quote</span>
+              </p>
             </form>
           )}
         </aside>

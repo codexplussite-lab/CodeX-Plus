@@ -291,9 +291,35 @@ export default function Projects({ activeSlug = '', onClearRoute }) {
                 )}
 
                 {selectedProject.desc && (
-                  <p style={{ color: 'var(--ink-soft)', lineHeight: 1.65, marginBottom: '1.4rem' }}>
+                  <p style={{ color: 'var(--ink-soft)', lineHeight: 1.68, marginBottom: '1.25rem' }}>
                     {selectedProject.desc}
                   </p>
+                )}
+
+                {Array.isArray(selectedProject.stack) && selectedProject.stack.length > 0 && (
+                  <div style={{ marginBottom: '1.4rem' }}>
+                    <p style={{ fontSize: '0.74rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--muted)', marginBottom: '0.5rem', fontWeight: 700 }}>
+                      Architecture &amp; Tech Stack
+                    </p>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                      {selectedProject.stack.map((tech, tIdx) => (
+                        <span
+                          key={`${tech}-${tIdx}`}
+                          style={{
+                            padding: '0.24rem 0.72rem',
+                            borderRadius: '999px',
+                            border: '1px solid rgba(225, 220, 201, 0.25)',
+                            background: 'rgba(225, 220, 201, 0.06)',
+                            fontSize: '0.8rem',
+                            color: 'var(--c-cream)',
+                            fontWeight: 600,
+                          }}
+                        >
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
                 )}
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1.2rem' }}>

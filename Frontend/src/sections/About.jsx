@@ -136,8 +136,9 @@ export default function About() {
                 <dt>{s.label}</dt>
                 <dd>
                   <CountUp
+                    from={Math.max(0, Number((s.to * 0.72).toFixed(s.decimals || 0)))}
                     to={s.to}
-                    duration={1.8}
+                    duration={1.35}
                     prefix={s.prefix || ''}
                     suffix={s.suffix || ''}
                     decimals={s.decimals}

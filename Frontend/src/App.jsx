@@ -3,9 +3,9 @@ import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Noise from './components/bits/Noise.jsx';
-import Preloader from './components/preloader/Preloader.jsx';
 import Header from './components/Header.jsx';
 import CursorLabel from './components/CursorLabel.jsx';
+import FloatingWhatsApp from './components/FloatingWhatsApp.jsx';
 import Hero from './sections/Hero.jsx';
 import About from './sections/About.jsx';
 import Statement from './sections/Statement.jsx';
@@ -26,7 +26,7 @@ const AdminPanel = lazy(() => import('./admin/AdminPanel.jsx'));
 gsap.registerPlugin(ScrollTrigger);
 
 function MainSite({ seoRoute, onResetRoute }) {
-  const [ready, setReady] = useState(() => Boolean(seoRoute?.type));
+  const [ready, setReady] = useState(true);
   const { content, cmsReady } = useCms();
   const isMaintenance = Boolean(content?.settings?.maintenanceMode);
   const isDevMode = typeof window !== 'undefined' && window.localStorage.getItem('codexplus_dev_mode') === 'true';
@@ -172,14 +172,6 @@ function MainSite({ seoRoute, onResetRoute }) {
           Developer Mode Active (Maintenance Bypassed)
         </div>
       )}
-      {!seoRoute?.type && (
-        <Preloader
-          onDone={() => {
-            setReady(true);
-            window.__lenis?.start();
-          }}
-        />
-      )}
       <a className="skip-link" href="#main">Skip to content</a>
       <Header ready={ready} />
       <main id="main" tabIndex={-1}>
@@ -200,6 +192,7 @@ function MainSite({ seoRoute, onResetRoute }) {
         />
       </main>
       <Footer />
+      <FloatingWhatsApp />
       <Noise fixed fps={0} opacity={0.045} className="grain" />
       <CursorLabel />
     </>

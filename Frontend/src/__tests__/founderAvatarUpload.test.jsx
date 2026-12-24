@@ -31,9 +31,9 @@ describe('Founder Portrait Avatar Upload & Circular Preview', () => {
   });
 
   it('resolveMediaUrl normalizes /api/uploads, bare uploads/, assets, and external URLs', () => {
-    expect(resolveMediaUrl('/api/uploads/founder-1.png')).toContain('/api/uploads/founder-1.png');
-    expect(resolveMediaUrl('api/uploads/founder-1.png')).toContain('/api/uploads/founder-1.png');
-    expect(resolveMediaUrl('uploads/founder-1.png')).toContain('/api/uploads/founder-1.png');
+    expect(resolveMediaUrl('/api/uploads/founder-1.png')).toContain('founder-1.png');
+    expect(resolveMediaUrl('api/uploads/founder-1.png')).toContain('founder-1.png');
+    expect(resolveMediaUrl('uploads/founder-1.png')).toContain('founder-1.png');
     expect(resolveMediaUrl('/assets/t3-img-1.webp')).toBe('/assets/t3-img-1.webp');
     expect(resolveMediaUrl('https://cdn.example.com/p.webp')).toBe('https://cdn.example.com/p.webp');
     expect(resolveMediaUrl('')).toBe('');

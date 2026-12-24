@@ -19,7 +19,7 @@ describe('Media Upload & Serving API', () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.mimeType).toBe('image/png');
-    expect(res.body.url).toMatch(/^\/api\/uploads\/founder-portrait-.*\.png$/);
+    expect(res.body.url).toMatch(/^\/api\/uploads\/(view\?f=)?founder-portrait-.*\.png$/);
 
     const getRes = await request(app).get(res.body.url);
     expect(getRes.status).toBe(200);

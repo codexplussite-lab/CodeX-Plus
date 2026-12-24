@@ -102,7 +102,7 @@ export const handleMediaUpload = async (req: Request, res: Response): Promise<vo
 
     res.status(200).json({
       success: true,
-      url: `/api/uploads/${storedName}`,
+      url: `/api/uploads/view?f=${encodeURIComponent(storedName)}`,
       filename: storedName,
       mimeType,
       size: buffer.length,
@@ -119,7 +119,7 @@ export const handleMediaUpload = async (req: Request, res: Response): Promise<vo
 // GET /api/uploads/:filename - Serve uploaded media with explicit image Content-Type & CORP headers
 export const handleServeMedia = async (req: Request, res: Response): Promise<void> => {
   try {
-    const rawParam = req.params.filename;
+    const rawParam = (req.params.filename as string) || (req.query.f as string) || '';
     if (!rawParam) {
       res.status(400).json({ success: false, message: 'Filename is required' });
       return;
@@ -164,6 +164,7 @@ export const handleServeMedia = async (req: Request, res: Response): Promise<voi
 };
 
 router.post('/', requireAdmin, handleMediaUpload);
+router.get('/view', handleServeMedia);
 router.get('/:filename', handleServeMedia);
 
 export default router;

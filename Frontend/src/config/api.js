@@ -33,18 +33,28 @@ export const resolveMediaUrl = (src) => {
     return trimmed;
   }
 
-  // Normalize bare "api/uploads/..." or "uploads/..." paths into "/api/uploads/..."
+  // Normalize bare "api/uploads/..." or "uploads/..." paths into extensionless "/api/uploads/view?f=..."
+  // so Nginx image-extension static blocks never intercept Express/PostgreSQL media uploads!
+  const toUploadView = (filePart) => {
+    const cleanFile = filePart.split('?')[0].replace(/^\/+/, '');
+    if (!cleanFile || cleanFile.startsWith('view')) return apiUrl(`/api/uploads/${filePart}`);
+    return apiUrl(`/api/uploads/view?f=${encodeURIComponent(cleanFile)}`);
+  };
+
+  if (trimmed.startsWith('/api/uploads/view')) {
+    return apiUrl(trimmed);
+  }
   if (trimmed.startsWith('api/uploads/')) {
-    return apiUrl(`/${trimmed}`);
+    return toUploadView(trimmed.slice('api/uploads/'.length));
   }
   if (trimmed.startsWith('/uploads/')) {
-    return apiUrl(`/api${trimmed}`);
+    return toUploadView(trimmed.slice('/uploads/'.length));
   }
   if (trimmed.startsWith('uploads/')) {
-    return apiUrl(`/api/${trimmed}`);
+    return toUploadView(trimmed.slice('uploads/'.length));
   }
   if (trimmed.startsWith('/api/uploads/')) {
-    return apiUrl(trimmed);
+    return toUploadView(trimmed.slice('/api/uploads/'.length));
   }
 
   // Standard public asset path (e.g. '/assets/t3-img-1.webp')
