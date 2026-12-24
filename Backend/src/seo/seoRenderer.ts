@@ -52,6 +52,8 @@ interface NormalizedSeoEntities {
   brandCity: string;
   siteTitle: string;
   metaDescription: string;
+  faviconUrl: string;
+  faviconMime: string;
   socials: string[];
   founderName: string;
   founderRole: string;
@@ -84,6 +86,37 @@ const getSeoEntities = async (): Promise<NormalizedSeoEntities> => {
     settings.metaDescription ||
       `${brandName} is a software house in Karachi, Pakistan building custom web & mobile apps, AI/LLM systems, SaaS/ERP, Arduino/IoT, UI/UX, and SEO/GEO/AEO growth for clients worldwide.`
   ).trim();
+
+  const rawFavicon = String(settings.favicon || '/favicon.png').trim();
+  const toServerMediaHref = (src: string): string => {
+    if (!src) return '/favicon.png';
+    if (src.startsWith('data:') || /^https?:\/\//i.test(src)) return src;
+    if (src.startsWith('/api/uploads/view')) return src;
+    if (src.startsWith('/api/uploads/')) {
+      return `/api/uploads/view?f=${encodeURIComponent(src.slice('/api/uploads/'.length))}`;
+    }
+    if (src.startsWith('api/uploads/')) {
+      return `/api/uploads/view?f=${encodeURIComponent(src.slice('api/uploads/'.length))}`;
+    }
+    if (src.startsWith('/uploads/')) {
+      return `/api/uploads/view?f=${encodeURIComponent(src.slice('/uploads/'.length))}`;
+    }
+    if (src.startsWith('uploads/')) {
+      return `/api/uploads/view?f=${encodeURIComponent(src.slice('uploads/'.length))}`;
+    }
+    return src.startsWith('/') ? src : `/${src}`;
+  };
+  const faviconUrl = toServerMediaHref(rawFavicon);
+  const favLower = rawFavicon.toLowerCase();
+  const faviconMime = favLower.includes('.webp') || favLower.startsWith('data:image/webp')
+    ? 'image/webp'
+    : favLower.includes('.svg') || favLower.startsWith('data:image/svg')
+      ? 'image/svg+xml'
+      : favLower.includes('.ico') || favLower.startsWith('data:image/x-icon')
+        ? 'image/x-icon'
+        : favLower.includes('.jpg') || favLower.includes('.jpeg') || favLower.startsWith('data:image/jpeg')
+          ? 'image/jpeg'
+          : 'image/png';
 
   const socials = (Array.isArray(brand.socials) ? brand.socials : [])
     .filter((s: any) => s && s.visible !== false && typeof s.href === 'string' && /^https?:\/\//i.test(s.href))
@@ -159,6 +192,8 @@ const getSeoEntities = async (): Promise<NormalizedSeoEntities> => {
     brandCity,
     siteTitle,
     metaDescription,
+    faviconUrl,
+    faviconMime,
     socials,
     founderName,
     founderRole,
@@ -609,6 +644,11 @@ export const renderDynamicSeoHtml = async (
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(pageTitle)}</title>`)
     .replace(/<meta name="description"[^>]*>/i, `<meta name="description" content="${escapeHtml(pageDesc)}" />`)
     .replace(/<link rel="canonical"[^>]*>/i, `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`)
+    .replace(/<link rel="icon"[^>]*>\s*/gi, '')
+    .replace(
+      /<link rel="apple-touch-icon"[^>]*>/i,
+      `<link rel="icon" type="${escapeHtml(seo.faviconMime)}" href="${escapeHtml(seo.faviconUrl)}" />\n    <link rel="shortcut icon" type="${escapeHtml(seo.faviconMime)}" href="${escapeHtml(seo.faviconUrl)}" />\n    <link rel="apple-touch-icon" href="${escapeHtml(seo.faviconUrl)}" />`
+    )
     .replace(/<meta property="og:type"[^>]*>/i, `<meta property="og:type" content="${escapeHtml(ogType)}" />`)
     .replace(/<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`)
     .replace(/<meta property="og:title"[^>]*>/i, `<meta property="og:title" content="${escapeHtml(pageTitle)}" />`)

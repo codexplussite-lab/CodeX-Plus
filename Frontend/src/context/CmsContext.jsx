@@ -116,13 +116,52 @@ export const DEFAULT_CMS_DATA = {
 };
 
 function inferIconMime(href = '') {
-  const lower = String(href).toLowerCase();
-  if (lower.startsWith('data:image/webp') || lower.endsWith('.webp')) return 'image/webp';
-  if (lower.startsWith('data:image/png') || lower.endsWith('.png')) return 'image/png';
-  if (lower.startsWith('data:image/jpeg') || lower.startsWith('data:image/jpg') || lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
-  if (lower.startsWith('data:image/x-icon') || lower.endsWith('.ico')) return 'image/x-icon';
-  if (lower.startsWith('data:image/svg+xml') || lower.endsWith('.svg')) return 'image/svg+xml';
+  const lower = decodeURIComponent(String(href)).toLowerCase();
+  const basePart = lower.split('#')[0];
+  if (basePart.startsWith('data:image/webp') || /\.webp(\b|$|\?|&)/.test(basePart)) return 'image/webp';
+  if (basePart.startsWith('data:image/png') || /\.png(\b|$|\?|&)/.test(basePart)) return 'image/png';
+  if (basePart.startsWith('data:image/jpeg') || basePart.startsWith('data:image/jpg') || /\.(jpg|jpeg)(\b|$|\?|&)/.test(basePart)) return 'image/jpeg';
+  if (basePart.startsWith('data:image/x-icon') || /\.ico(\b|$|\?|&)/.test(basePart)) return 'image/x-icon';
+  if (basePart.startsWith('data:image/svg+xml') || /\.svg(\b|$|\?|&)/.test(basePart)) return 'image/svg+xml';
+  if (basePart.startsWith('data:image/gif') || /\.gif(\b|$|\?|&)/.test(basePart)) return 'image/gif';
   return '';
+}
+
+export function applyDocumentFavicon(rawFavicon) {
+  if (!rawFavicon || typeof document === 'undefined') return;
+  const trimmed = String(rawFavicon).trim();
+  if (!trimmed) return;
+
+  const resolved = resolveMediaUrl(trimmed);
+  const mime = inferIconMime(trimmed) || inferIconMime(resolved);
+
+  // Append a deterministic version hash parameter (except on data:/blob: URLs) so Chrome/Edge/Safari
+  // immediately evicts any cached old favicon when the Admin publishes a new icon!
+  let finalHref = resolved;
+  if (!resolved.startsWith('data:') && !resolved.startsWith('blob:')) {
+    let hash = 0;
+    for (let i = 0; i < trimmed.length; i++) {
+      hash = ((hash << 5) - hash + trimmed.charCodeAt(i)) | 0;
+    }
+    const ver = Math.abs(hash).toString(36);
+    const sep = resolved.includes('?') ? '&' : '?';
+    finalHref = `${resolved}${sep}v=${ver}`;
+  }
+
+  // Remove ALL existing icon / shortcut icon / apple-touch-icon links so no secondary <link rel="icon" href="/favicon.svg"> overrides the new CMS icon!
+  document
+    .querySelectorAll("link[rel='icon'], link[rel='shortcut icon'], link[rel~='icon'], link[rel='apple-touch-icon']")
+    .forEach(el => el.remove());
+
+  for (const relValue of ['icon', 'shortcut icon', 'apple-touch-icon']) {
+    const link = document.createElement('link');
+    link.rel = relValue;
+    if (mime && relValue !== 'apple-touch-icon') {
+      link.type = mime;
+    }
+    link.href = finalHref;
+    document.head.appendChild(link);
+  }
 }
 
 function setMetaContent(selector, attrName, attrValue, content) {
@@ -314,17 +353,7 @@ export function CmsProvider({ children }) {
     }
 
     if (s.favicon && String(s.favicon).trim()) {
-      const resolvedFavicon = resolveMediaUrl(s.favicon);
-      let link = document.querySelector("link[rel~='icon']");
-      if (!link) {
-        link = document.createElement('link');
-        link.rel = 'icon';
-        document.head.appendChild(link);
-      }
-      link.href = resolvedFavicon;
-      const mime = inferIconMime(resolvedFavicon);
-      if (mime) link.type = mime;
-      else link.removeAttribute('type');
+      applyDocumentFavicon(s.favicon);
     }
 
     const gaId = typeof s.analyticsId === 'string' ? s.analyticsId.trim() : '';
