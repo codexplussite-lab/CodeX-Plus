@@ -300,14 +300,17 @@ class StorageEngine {
       }
     }
 
-    // 2. Brand: upgrade legacy WebP base64-extracted logo to crisp official 3D gold logo.png
+    // 2. Brand: upgrade legacy WebP base64-extracted logo to crisp official 3D gold logo.png (preserve explicit Admin edits)
     if (c.brand && typeof c.brand === 'object') {
-      if (!c.brand.logoUrl || String(c.brand.logoUrl).includes('cms-4f25') || String(c.brand.logoUrl).startsWith('data:')) {
+      if (String(c.brand.logoUrl || '').includes('cms-4f25') || String(c.brand.logoUrl || '').startsWith('data:')) {
         c.brand.logoUrl = '/logo.png';
         changed = true;
       }
-      c.brand.name = 'CODEXplus';
-      c.brand.siteName = 'CODEXplus';
+      if (c.brand.siteName === 'CodexPlus') {
+        c.brand.siteName = 'CODEXplus';
+        c.brand.name = 'CODEXplus';
+        changed = true;
+      }
     }
 
     // 3. Hero: punchy 2-line high-converting buyer subtitle instead of 6-line keyword wall
