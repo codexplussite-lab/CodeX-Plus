@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { ArrowRight, MessageCircle, ShieldCheck, Clock, CheckCircle2 } from 'lucide-react';
 import SplitText from '../components/bits/SplitText.jsx';
 import VariableProximity from '../components/bits/VariableProximity.jsx';
 import CircularText from '../components/bits/CircularText.jsx';
@@ -56,12 +55,6 @@ export default function Hero({ ready }) {
   const rawAvailHref = (hero.availabilityHref && hero.availabilityHref.trim()) || '#contact-form';
   const availabilityHref = rawAvailHref === '#contact' ? '#contact-form' : rawAvailHref;
 
-  const cleanDigits = String(brand.whatsapp || brand.phone || '+923253315524').replace(/\D/g, '');
-  const whatsappUrl = cleanDigits.length >= 10
-    ? `https://wa.me/${cleanDigits}?text=${encodeURIComponent('Hi CODEXplus! I would like to get a free technical scoping call / quote for my project.')}`
-    : '';
-  const primaryCtaText = (hero.ctaPrimary && String(hero.ctaPrimary).trim()) || 'Get a Free Project Plan';
-
   return (
     <section className="hero" id="top" ref={section}>
       <div className="hero__grid">
@@ -92,67 +85,8 @@ export default function Hero({ ready }) {
             </p>
           )}
 
-          {/* Immediate High-Converting Primary & WhatsApp CTAs */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.85rem', marginTop: '1.65rem' }}>
-            <a
-              href="#contact-form"
-              onClick={e => smoothScrollToHash(e, '#contact-form')}
-              className="btn"
-              style={{
-                background: 'var(--c-cream)',
-                color: '#110b06',
-                fontWeight: 800,
-                padding: '0.9rem 1.55rem',
-                boxShadow: '0 10px 30px rgba(225, 220, 201, 0.24)',
-              }}
-            >
-              <span>{primaryCtaText}</span>
-              <ArrowRight size={17} aria-hidden="true" />
-            </a>
-            {whatsappUrl && (
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn--light"
-                style={{
-                  padding: '0.88rem 1.35rem',
-                  borderColor: 'rgba(225, 220, 201, 0.35)',
-                }}
-              >
-                <MessageCircle size={17} aria-hidden="true" />
-                <span>WhatsApp Instant Reply</span>
-              </a>
-            )}
-          </div>
-
-          {/* Buyer Risk-Reversal & Trust Proof Strip */}
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '0.65rem 1.35rem',
-              marginTop: '1.15rem',
-              fontSize: '0.84rem',
-              color: 'var(--ink-soft)',
-            }}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.38rem' }}>
-              <Clock size={14} style={{ color: 'var(--c-cream)' }} aria-hidden="true" />
-              <span>&lt; 1 Hour Engineer Response</span>
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.38rem' }}>
-              <ShieldCheck size={14} style={{ color: 'var(--c-cream)' }} aria-hidden="true" />
-              <span>100% NDA &amp; Full IP Ownership</span>
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.38rem' }}>
-              <CheckCircle2 size={14} style={{ color: 'var(--c-cream)' }} aria-hidden="true" />
-              <span>Weekly Staging Milestones</span>
-            </span>
-          </div>
-
           {pills.length > 0 && (
-            <div className="hero__search" style={{ marginTop: '1.5rem' }}>
+            <div className="hero__search">
               <span>{searchLabel}</span>
               <ul>
                 {pills.map((pill, idx) => (
