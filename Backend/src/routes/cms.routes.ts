@@ -1,6 +1,8 @@
+import path from 'path';
 import { Router, Request, Response } from 'express';
 import { storage } from '../db/storage';
 import { requireAdmin } from '../security/adminAuth';
+import { syncSeoFilesToDisk } from '../seo/seoRenderer';
 
 const router = Router();
 
@@ -69,6 +71,7 @@ router.put('/', requireAdmin, async (req: Request, res: Response) => {
   }
 
   const updated = await storage.updateCmsContent(sanitized);
+  void syncSeoFilesToDisk(path.resolve(__dirname, '../../../Frontend/dist'));
   console.log(`[CMS] Content updated and published to ${storage.getEngineType()} storage.`);
 
   res.status(200).json({

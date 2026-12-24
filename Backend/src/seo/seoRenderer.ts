@@ -256,6 +256,63 @@ export const handleDynamicLlmsTxt = async (_req: Request, res: Response): Promis
   res.status(200).send(lines.join('\n') + '\n');
 };
 
+export const syncSeoFilesToDisk = async (frontendDistPath: string): Promise<void> => {
+  try {
+    if (!fs.existsSync(frontendDistPath)) return;
+    const seo = await getSeoEntities();
+    const today = new Date().toISOString().slice(0, 10);
+
+    const urls: Array<{ loc: string; priority: string; changefreq: string }> = [
+      { loc: `${SITE_ORIGIN}/`, priority: '1.0', changefreq: 'weekly' },
+      ...seo.services.map((s) => ({ loc: `${SITE_ORIGIN}/services/${encodeURIComponent(s.slug)}`, priority: '0.85', changefreq: 'weekly' })),
+      ...seo.projects.map((p) => ({ loc: `${SITE_ORIGIN}/work/${encodeURIComponent(p.slug)}`, priority: '0.80', changefreq: 'monthly' })),
+      ...seo.posts.map((post) => ({ loc: `${SITE_ORIGIN}/journal/${encodeURIComponent(post.slug)}`, priority: '0.85', changefreq: 'weekly' })),
+    ];
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+      .map(
+        (u) => `  <url>\n    <loc>${escapeXml(u.loc)}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`
+      )
+      .join('\n')}\n</urlset>\n`;
+
+    const lines: string[] = [
+      `# ${seo.brandName}`,
+      '',
+      `> ${seo.metaDescription}`,
+      '',
+      `${seo.brandName} is a full-stack software house and AI engineering studio headquartered in ${seo.brandCity}, founded by ${seo.founderName} (${seo.founderRole}).`,
+      '',
+    ];
+    if (seo.services.length > 0) {
+      lines.push('## Services', '', ...seo.services.map((s) => `- [${s.title}](${SITE_ORIGIN}/services/${s.slug}): ${s.body}`), '');
+    }
+    if (seo.projects.length > 0) {
+      lines.push('## Case Studies & Shipped Work', '', ...seo.projects.map((p) => `- [${p.title}](${SITE_ORIGIN}/work/${p.slug}): ${p.desc || p.role || p.category}`), '');
+    }
+    if (seo.posts.length > 0) {
+      lines.push('## Technical Journal & Articles', '', ...seo.posts.map((post) => `- [${post.title}](${SITE_ORIGIN}/journal/${post.slug}): ${post.excerpt || post.category}`), '');
+    }
+    if (seo.faqs.length > 0) {
+      lines.push('## Frequently Asked Questions', '');
+      for (const f of seo.faqs) lines.push(`### ${f.q}`, f.a, '');
+    }
+    lines.push(
+      '## Contact',
+      '',
+      `- Website: ${SITE_ORIGIN}/`,
+      `- Email: ${seo.brandEmail}`,
+      `- Phone: ${seo.brandPhone}`,
+      `- Address: ${seo.brandAddress}`,
+      ...seo.socials.map((soc) => `- Social: ${soc}`)
+    );
+
+    fs.writeFileSync(path.join(frontendDistPath, 'sitemap.xml'), xml, 'utf-8');
+    fs.writeFileSync(path.join(frontendDistPath, 'llms.txt'), lines.join('\n') + '\n', 'utf-8');
+  } catch (err) {
+    console.warn('[SEO] Disk sync warning:', err);
+  }
+};
+
 export const renderDynamicSeoHtml = async (
   frontendDistPath: string,
   reqPath: string

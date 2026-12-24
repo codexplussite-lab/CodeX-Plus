@@ -1,10 +1,16 @@
+import path from 'path';
 import { createApp } from './app';
 import { config } from './config/env';
 import { initPostgres } from './db/postgres';
+import { syncSeoFilesToDisk } from './seo/seoRenderer';
 
 const start = async () => {
   // Initialize PostgreSQL database connection and tables
   await initPostgres();
+
+  // Sync dynamic multi-page sitemap.xml & llms.txt directly to Frontend/dist so Nginx static serving always stays current
+  const frontendDistPath = path.resolve(__dirname, '../../Frontend/dist');
+  await syncSeoFilesToDisk(frontendDistPath);
 
   const app = createApp();
 
