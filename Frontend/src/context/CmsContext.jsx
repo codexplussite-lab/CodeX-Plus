@@ -291,19 +291,22 @@ export function CmsProvider({ children }) {
     }
   }, [content?.theme, content?.settings?.accentColor]);
 
-  // Apply CMS SEO settings: title, metaDescription, OpenGraph/Twitter tags, favicon (with accurate MIME), and Google Analytics
+  // Apply CMS SEO settings: title, metaDescription (ONLY on root '/', never overwriting subpage /services, /work, /journal meta!), favicon, and Google Analytics
   useEffect(() => {
     const s = content?.settings;
     if (!s || typeof document === 'undefined') return;
+    const isSubRoute =
+      typeof window !== 'undefined' &&
+      /^\/(services|work|journal)\//i.test(window.location.pathname || '');
 
-    if (s.siteTitle && String(s.siteTitle).trim()) {
+    if (!isSubRoute && s.siteTitle && String(s.siteTitle).trim()) {
       const cleanTitle = String(s.siteTitle).trim();
       document.title = cleanTitle;
       setMetaContent('meta[property="og:title"]', 'property', 'og:title', cleanTitle);
       setMetaContent('meta[name="twitter:title"]', 'name', 'twitter:title', cleanTitle);
     }
 
-    if (s.metaDescription && String(s.metaDescription).trim()) {
+    if (!isSubRoute && s.metaDescription && String(s.metaDescription).trim()) {
       const cleanDesc = String(s.metaDescription).trim();
       setMetaContent('meta[name="description"]', 'name', 'description', cleanDesc);
       setMetaContent('meta[property="og:description"]', 'property', 'og:description', cleanDesc);
